@@ -24,6 +24,7 @@ import { profileApi } from '../../src/features/profile/api';
 import { locationApi, LocationResult } from '../../src/features/locations/api';
 import { CoverColor } from '../../src/features/books/types';
 import { Exchange } from '../../src/features/exchange/types';
+import { daysUntil } from '../../src/lib/date';
 import { storage } from '../../src/lib/storage';
 import { GENRES } from '../../src/constants';
 import { useAuthStore } from '../../src/store';
@@ -81,7 +82,7 @@ const ChevronRight = ({ size = 12, color = C.text2 }: { size?: number; color?: s
 // ─── Active exchange card ─────────────────────────────────────────────────────
 function calcDaysLeft(dueDate: string | null): number | null {
   if (!dueDate) return null;
-  return Math.ceil((new Date(dueDate).getTime() - Date.now()) / 86400000);
+  return daysUntil(dueDate);
 }
 
 const ActiveExchangeCard = ({ exchange, myUserId, onChat }: { exchange: Exchange; myUserId: number | undefined; onChat?: () => void }) => {

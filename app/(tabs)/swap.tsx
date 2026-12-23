@@ -10,6 +10,7 @@ import PMIcon from '../../src/components/ui/PMIcon';
 import PMAvatar from '../../src/components/ui/PMAvatar';
 import PMBookCover from '../../src/components/ui/PMBookCover';
 import PMBadge from '../../src/components/ui/PMBadge';
+import { daysUntil } from '../../src/lib/date';
 import { exchangeApi } from '../../src/features/exchange/api';
 import { Exchange, ExchangeStatus } from '../../src/features/exchange/types';
 import { useAuthStore } from '../../src/store';
@@ -296,7 +297,7 @@ export default function SwapScreen() {
       {item.status === 'FIRST_EXCHANGED' && (
         <>
           {item.dueDate && (() => {
-            const daysLeft = Math.ceil((new Date(item.dueDate).getTime() - Date.now()) / 86400000);
+            const daysLeft = daysUntil(item.dueDate);
             return (
               <View style={styles.dueDateRow}>
                 <Text style={styles.dueDateLabel}>

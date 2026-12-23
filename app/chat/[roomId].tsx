@@ -9,6 +9,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { colors, spacing, radius, fontSize } from '@/theme/tokens';
 import PMIcon from '@/components/ui/PMIcon';
+import { daysUntil } from '@/lib/date';
 import { chatApi } from '@/features/chat/api';
 import { ChatMessage, ExchangeSummary } from '@/features/chat/types';
 import { useAuthStore } from '@/store/index';
@@ -22,7 +23,7 @@ function formatTime(iso: string) {
 }
 
 function dDayLabel(dateStr: string): string {
-  const days = Math.ceil((new Date(dateStr).getTime() - Date.now()) / 86400000);
+  const days = daysUntil(dateStr);
   return days > 0 ? `D-${days}` : days === 0 ? 'D-day' : '기한 초과';
 }
 
