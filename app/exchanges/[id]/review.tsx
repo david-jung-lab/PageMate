@@ -103,7 +103,7 @@ export default function ReviewScreen() {
           {/* 별점 */}
           <View style={styles.starsRow}>
             {[1, 2, 3, 4, 5].map((v) => (
-              <TouchableOpacity key={v} onPress={() => setRating(v)} activeOpacity={0.75}>
+              <TouchableOpacity key={v} testID={`review-star-${v}`} onPress={() => setRating(v)} activeOpacity={0.75}>
                 <StarIcon filled={v <= rating} size={44} />
               </TouchableOpacity>
             ))}
@@ -121,6 +121,7 @@ export default function ReviewScreen() {
               <View style={styles.optionalBadge}><Text style={styles.optionalText}>선택</Text></View>
             </View>
             <TextInput
+              testID="review-comment"
               style={styles.commentInput}
               value={comment}
               onChangeText={(t) => setComment(t.slice(0, COMMENT_MAX))}
@@ -149,6 +150,7 @@ export default function ReviewScreen() {
 
       <View style={styles.footer}>
         <TouchableOpacity
+          testID="review-submit"
           style={[styles.submitBtn, !canSubmit && styles.submitBtnDisabled]}
           disabled={!canSubmit}
           onPress={() => reviewMutation.mutate()}

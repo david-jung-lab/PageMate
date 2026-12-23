@@ -139,7 +139,7 @@ export default function SwapScreen() {
     const waitingSecond = mySecondConfirmed && !partnerSecondConfirmed;
 
     return (
-    <View style={styles.card}>
+    <View testID={`exchange-${item.id}`} style={styles.card}>
       <View style={styles.cardHeader}>
         <PMBadge variant={STATUS_VARIANT[item.status]} size="sm">
           {STATUS_LABELS[item.status]}
@@ -202,13 +202,14 @@ export default function SwapScreen() {
         <View style={styles.actions}>
           {!isRequester ? (
             <TouchableOpacity
+              testID={`exchange-${item.id}-respond`}
               style={styles.btnPrimary}
               onPress={() => router.push(`/exchanges/${item.id}/respond` as any)}
             >
               <Text style={styles.btnPrimaryText}>요청 확인하기</Text>
             </TouchableOpacity>
           ) : (
-            <TouchableOpacity style={styles.btnDanger} onPress={() => handleCancel(item.id)}>
+            <TouchableOpacity testID={`exchange-${item.id}-cancel`} style={styles.btnDanger} onPress={() => handleCancel(item.id)}>
               <Text style={styles.btnDangerText}>요청 취소</Text>
             </TouchableOpacity>
           )}
@@ -220,6 +221,7 @@ export default function SwapScreen() {
         <View style={styles.actions}>
           {item.chatRoomId && (
             <TouchableOpacity
+              testID={`exchange-${item.id}-chat`}
               style={styles.btnSecondary}
               onPress={() => router.push(`/chat/${item.chatRoomId}` as any)}
             >
@@ -227,6 +229,7 @@ export default function SwapScreen() {
             </TouchableOpacity>
           )}
           <TouchableOpacity
+            testID={`exchange-${item.id}-agreement`}
             style={styles.btnPrimary}
             onPress={() => router.push(`/exchanges/${item.id}/agreement` as any)}
           >
@@ -240,6 +243,7 @@ export default function SwapScreen() {
         <View style={styles.actions}>
           {item.chatRoomId && (
             <TouchableOpacity
+              testID={`exchange-${item.id}-chat`}
               style={styles.btnSecondary}
               onPress={() => router.push(`/chat/${item.chatRoomId}` as any)}
             >
@@ -247,6 +251,7 @@ export default function SwapScreen() {
             </TouchableOpacity>
           )}
           <TouchableOpacity
+            testID={`exchange-${item.id}-schedule`}
             style={styles.btnPrimary}
             onPress={() => router.push(`/exchanges/${item.id}/schedule` as any)}
           >
@@ -269,6 +274,7 @@ export default function SwapScreen() {
           <View style={styles.actions}>
             {item.chatRoomId && (
               <TouchableOpacity
+                testID={`exchange-${item.id}-chat`}
                 style={styles.btnSecondary}
                 onPress={() => router.push(`/chat/${item.chatRoomId}` as any)}
               >
@@ -278,7 +284,7 @@ export default function SwapScreen() {
             {waitingFirst ? (
               <WaitingPill />
             ) : (
-              <TouchableOpacity style={styles.btnPrimary} onPress={() => handleComplete(item.id)}>
+              <TouchableOpacity testID={`exchange-${item.id}-first-confirm`} style={styles.btnPrimary} onPress={() => handleComplete(item.id)}>
                 <Text style={styles.btnPrimaryText}>1차 교환 완료</Text>
               </TouchableOpacity>
             )}
@@ -306,7 +312,7 @@ export default function SwapScreen() {
             {waitingSecond ? (
               <WaitingPill />
             ) : (
-              <TouchableOpacity style={styles.btnPrimary} onPress={() => handleSecondComplete(item.id)}>
+              <TouchableOpacity testID={`exchange-${item.id}-second-confirm`} style={styles.btnPrimary} onPress={() => handleSecondComplete(item.id)}>
                 <Text style={styles.btnPrimaryText}>반납 완료</Text>
               </TouchableOpacity>
             )}
@@ -318,6 +324,7 @@ export default function SwapScreen() {
       {item.status === 'SECOND_EXCHANGED' && (
         <View style={styles.actions}>
           <TouchableOpacity
+            testID={`exchange-${item.id}-review`}
             style={styles.btnPrimary}
             onPress={() => router.push(`/exchanges/${item.id}/review` as any)}
           >
@@ -384,6 +391,7 @@ export default function SwapScreen() {
           </View>
 
           <TouchableOpacity
+            testID="period-confirm"
             style={[styles.btnPrimary, styles.sheetConfirmBtn, completeMutation.isPending && { opacity: 0.6 }]}
             disabled={completeMutation.isPending}
             onPress={() => periodModal && completeMutation.mutate({ id: periodModal.exchangeId, durationDays: selectedDays })}

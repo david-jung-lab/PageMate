@@ -68,7 +68,7 @@ function Bubble({ msg, isMe, onReport }: {
         {!isMe && <Text style={bubbleStyles.senderName}>{msg.senderNickname}</Text>}
         <View style={bubbleStyles.bubbleRow}>
           {isMe && <Text style={bubbleStyles.time}>{formatTime(msg.createdAt)}</Text>}
-          <Pressable onLongPress={handleLongPress} delayLongPress={400}>
+          <Pressable onLongPress={handleLongPress} delayLongPress={400} style={bubbleStyles.bubblePress}>
             {msg.messageType === 'IMAGE' ? (
               <Image source={{ uri: msg.content }} style={bubbleStyles.image} resizeMode="cover" />
             ) : (
@@ -97,6 +97,8 @@ const bubbleStyles = StyleSheet.create({
   group: { maxWidth: '72%', gap: 3 },
   senderName: { fontSize: 11, color: colors.textTertiary, marginLeft: 2 },
   bubbleRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
+  // 줄어들지 못하면 긴 메시지가 줄바꿈 없이 화면 밖으로 잘린다
+  bubblePress: { flexShrink: 1 },
   bubble: {
     paddingHorizontal: 14, paddingVertical: 10,
     borderRadius: radius.lg,
@@ -258,7 +260,7 @@ export default function ChatRoomScreen() {
 
       {/* 헤더 */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
+        <TouchableOpacity testID="back" style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
           <PMIcon name="chevronRight" size={20} color={colors.text} strokeWidth={2} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{room?.partnerNickname ?? '채팅'}</Text>
@@ -324,6 +326,7 @@ export default function ChatRoomScreen() {
               : <PMIcon name="plus" size={22} color={colors.textSecondary} />}
           </TouchableOpacity>
           <TextInput
+            testID="chat-input"
             style={styles.textInput}
             value={input}
             onChangeText={setInput}
@@ -336,6 +339,7 @@ export default function ChatRoomScreen() {
             blurOnSubmit={false}
           />
           <TouchableOpacity
+            testID="chat-send"
             style={[styles.sendBtn, (!input.trim() || !isConnected) && styles.sendBtnDisabled]}
             onPress={handleSend}
             activeOpacity={0.8}

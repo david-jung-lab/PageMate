@@ -25,7 +25,7 @@ function timeLabel(iso: string | null) {
 
 function RoomItem({ room, onPress }: { room: ChatRoom; onPress: () => void }) {
   return (
-    <TouchableOpacity style={styles.item} onPress={onPress} activeOpacity={0.75}>
+    <TouchableOpacity testID={`chat-room-${room.id}`} style={styles.item} onPress={onPress} activeOpacity={0.75}>
       {/* 책 커버 */}
       <View style={styles.coverWrap}>
         {room.bookImageUrl ? (

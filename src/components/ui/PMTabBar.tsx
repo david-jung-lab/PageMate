@@ -25,6 +25,7 @@ const PMTabBar: React.FC<PMTabBarProps> = ({ active = 'home', onChange }) => (
       return (
         <TouchableOpacity
           key={t.id}
+          testID={`tab-${t.id}`}
           style={styles.tab}
           onPress={() => onChange?.(t.id)}
           activeOpacity={0.7}

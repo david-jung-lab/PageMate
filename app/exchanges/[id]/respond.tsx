@@ -154,6 +154,7 @@ export default function RespondScreen() {
         }
         renderItem={({ item }: { item: ExchangeBookInfo }) => (
           <TouchableOpacity
+            testID={`requester-book-${item.id}`}
             style={[styles.bookItem, selectedBookId === item.id && styles.bookItemSelected]}
             onPress={() => setSelectedBookId(item.id)}
             activeOpacity={0.75}
@@ -181,6 +182,7 @@ export default function RespondScreen() {
       {/* 하단 액션 버튼 */}
       <View style={styles.footer}>
         <TouchableOpacity
+          testID="respond-reject"
           style={styles.rejectBtn}
           onPress={handleReject}
           disabled={respondMutation.isPending}
@@ -189,6 +191,7 @@ export default function RespondScreen() {
           <Text style={styles.rejectBtnText}>거절하기</Text>
         </TouchableOpacity>
         <TouchableOpacity
+          testID="respond-accept"
           style={[
             styles.acceptBtn,
             (!selectedBookId || respondMutation.isPending) && styles.acceptBtnDisabled,

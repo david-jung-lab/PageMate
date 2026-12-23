@@ -104,6 +104,7 @@ export default function ScheduleScreen() {
             <Text style={styles.fieldLabel}>만남 날짜</Text>
             <TextInput
               style={styles.input}
+              testID="schedule-date"
               value={dateInput}
               onChangeText={(t) => setDateInput(formatDateInput(t))}
               placeholder="YYYY-MM-DD"
@@ -121,6 +122,7 @@ export default function ScheduleScreen() {
             <Text style={styles.fieldLabel}>만남 장소</Text>
             <TextInput
               style={styles.input}
+              testID="schedule-place"
               value={place}
               onChangeText={setPlace}
               placeholder="예: 홍대입구역 2번 출구"
@@ -151,6 +153,7 @@ export default function ScheduleScreen() {
 
       <View style={styles.footer}>
         <TouchableOpacity
+          testID="schedule-submit"
           style={[styles.confirmBtn, !canSubmit && styles.confirmBtnDisabled]}
           onPress={() => scheduleMutation.mutate()}
           disabled={!canSubmit}

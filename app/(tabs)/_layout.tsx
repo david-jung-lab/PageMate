@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { Tabs, usePathname, useRouter } from 'expo-router';
 import PMTabBar from '../../src/components/ui/PMTabBar';
@@ -29,6 +30,9 @@ export default function TabLayout() {
 
   // 로그인 후 진입 시: 푸시 토큰 등록 + 알림 탭 시 딥링크 처리
   useEffect(() => {
+    // expo-notifications 는 웹을 지원하지 않아 호출하면 예외로 화면 전체가 오류창에 덮인다
+    if (Platform.OS === 'web') return;
+
     registerPushToken();
     Notifications.setBadgeCountAsync(0).catch(() => {});
 
