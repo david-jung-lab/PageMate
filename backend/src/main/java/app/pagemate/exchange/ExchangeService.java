@@ -176,7 +176,7 @@ public class ExchangeService {
     // WF7: 약속문 동의 - ACCEPTED 상태에서 양측이 순서대로 동의 → 둘 다 동의 시 PLEDGED
     @Transactional
     public ExchangeResponse pledgeExchange(Long userId, Long exchangeId) {
-        Exchange exchange = getExchangeById(exchangeId);
+        Exchange exchange = getExchangeForUpdate(exchangeId);
         checkParticipant(userId, exchange);
 
         if (exchange.getStatus() != ExchangeStatus.ACCEPTED) {
@@ -253,7 +253,7 @@ public class ExchangeService {
     // WF9: 1차 교환 완료 - SCHEDULED 상태에서 양측이 각각 확인 → 둘 다 확인 시 FIRST_EXCHANGED
     @Transactional
     public ExchangeResponse completeExchange(Long userId, Long exchangeId, CompleteRequest req) {
-        Exchange exchange = getExchangeById(exchangeId);
+        Exchange exchange = getExchangeForUpdate(exchangeId);
         checkParticipant(userId, exchange);
 
         if (exchange.getStatus() != ExchangeStatus.SCHEDULED) {
@@ -307,7 +307,7 @@ public class ExchangeService {
     // WF11: 2차 교환 완료 - FIRST_EXCHANGED 상태에서 양측이 각각 확인 → 둘 다 확인 시 SECOND_EXCHANGED
     @Transactional
     public ExchangeResponse completeSecondExchange(Long userId, Long exchangeId) {
-        Exchange exchange = getExchangeById(exchangeId);
+        Exchange exchange = getExchangeForUpdate(exchangeId);
         checkParticipant(userId, exchange);
 
         if (exchange.getStatus() != ExchangeStatus.FIRST_EXCHANGED) {
@@ -397,6 +397,11 @@ public class ExchangeService {
 
     private Exchange getExchangeById(Long exchangeId) {
         return exchangeRepository.findById(exchangeId)
+                .orElseThrow(() -> new PagemateException(ErrorCode.EXCHANGE_NOT_FOUND));
+    }
+
+    private Exchange getExchangeForUpdate(Long exchangeId) {
+        return exchangeRepository.findByIdForUpdate(exchangeId)
                 .orElseThrow(() -> new PagemateException(ErrorCode.EXCHANGE_NOT_FOUND));
     }
 
