@@ -5,7 +5,7 @@ import {
   KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Svg, { Path, Polygon } from 'react-native-svg';
 import { colors, spacing, radius } from '../../../src/theme/tokens';
 import { exchangeApi } from '../../../src/features/exchange/api';
@@ -34,6 +34,7 @@ const StarIcon = ({ filled, size = 40 }: { filled: boolean; size?: number }) => 
 export default function ReviewScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const myUserId = useAuthStore((s) => s.user?.id);
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
@@ -54,6 +55,8 @@ export default function ReviewScreen() {
   const reviewMutation = useMutation({
     mutationFn: () => reviewApi.createReview(Number(id), rating, comment.trim() || undefined),
     onSuccess: () => {
+      // 양쪽 후기가 모이면 거래가 완료되므로 목록을 다시 받아야 '평가하기'가 남지 않는다
+      queryClient.invalidateQueries({ queryKey: ['exchanges'] });
       if (Platform.OS === 'web') {
         window.alert(`${partnerNickname}님께 평가를 남겼어요.`);
         router.replace('/(tabs)/swap' as any);
