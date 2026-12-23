@@ -81,7 +81,6 @@ class Phone {
     this.account = account;
     this.frames = [];
     this.taps = [];
-    this.cuts = [];
   }
 
   async login() {
@@ -140,15 +139,8 @@ class Phone {
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true });
     // 화면이 바뀔 때만 프레임이 오므로 시작 직전의 마지막 프레임부터 쓴다
-    const frames = this.frames.map((f) => {
-      // 잘라낸 구간의 프레임은 버리되, 마지막 프레임은 구간이 끝나는 시점의 화면이므로 남긴다
-      const cut = this.cuts.find(([start, end]) => f.at > start && f.at < end);
-      if (!cut) return f;
-      const isLast = !this.frames.some((o) => o.at > f.at && o.at < cut[1]);
-      return isLast ? { ...f, at: cut[1] } : null;
-    }).filter(Boolean);
-    const first = Math.max(0, frames.findLastIndex((f) => f.at <= from));
-    const used = frames.slice(first).filter((f) => f.at < to);
+    const first = Math.max(0, this.frames.findLastIndex((f) => f.at <= from));
+    const used = this.frames.slice(first).filter((f) => f.at < to);
     const list = [];
     used.forEach((frame, i) => {
       writeFileSync(join(dir, `${i}.jpg`), Buffer.from(frame.data, 'base64'));
@@ -283,13 +275,8 @@ const SCENES = {
       await s.tap(`exchange-${ex.id}-second-confirm`);
       await s.page.getByText('교환독서가', { exact: false }).last().waitFor();
       await sleep(1300);
-      // 목록은 자동으로 갱신되지 않아, 민준은 화면을 새로 열어 바뀐 상태를 본다
-      // (새로 여는 동안의 빈 화면만 잘라내고 직전 화면을 유지한다)
-      const reloadedAt = Date.now();
-      await m.page.reload();
+      // 민준의 목록은 누르지 않아도 갱신된다
       await m.page.getByTestId(`exchange-${ex.id}-review`).waitFor();
-      await sleep(400);
-      m.cuts.push([reloadedAt, Date.now()]);
       await sleep(3500);
     },
   },
