@@ -15,8 +15,8 @@ import java.util.Optional;
 public interface ExchangeRepository extends JpaRepository<Exchange, Long> {
 
     /**
-     * 양측 확인용 조회. 두 사람이 동시에 확인하면 서로의 확인을 못 본 채 행 전체를 덮어써
-     * 한쪽 확인이 사라지므로, 먼저 온 요청이 커밋할 때까지 뒤의 요청을 기다리게 한다.
+     * 상태를 바꾸기 전 조회. 두 사람이 동시에 요청하면 서로의 변경을 못 본 채 행 전체를 덮어써
+     * 한쪽 처리가 사라지므로, 먼저 온 요청이 커밋할 때까지 뒤의 요청을 기다리게 한다.
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT e FROM Exchange e WHERE e.id = :id")

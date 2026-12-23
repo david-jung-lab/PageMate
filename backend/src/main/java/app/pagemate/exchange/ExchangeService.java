@@ -5,6 +5,9 @@ import app.pagemate.book.Book;
 import app.pagemate.book.BookRepository;
 import app.pagemate.book.BookStatus;
 import app.pagemate.chat.ChatRoom;
+import app.pagemate.chat.ChatRoomParticipant;
+import app.pagemate.chat.ChatRoomParticipantId;
+import app.pagemate.chat.ChatRoomParticipantRepository;
 import app.pagemate.chat.ChatRoomRepository;
 import app.pagemate.chat.Message;
 import app.pagemate.chat.MessageRepository;
@@ -38,6 +41,7 @@ public class ExchangeService {
     private final UserRepository userRepository;
     private final ChatRoomRepository chatRoomRepository;
     private final MessageRepository messageRepository;
+    private final ChatRoomParticipantRepository participantRepository;
     private final NotificationService notificationService;
     private final BlockService blockService;
 
@@ -104,7 +108,7 @@ public class ExchangeService {
 
     @Transactional
     public ExchangeResponse respondToExchange(Long userId, Long exchangeId, RespondRequest req) {
-        Exchange exchange = getExchangeById(exchangeId);
+        Exchange exchange = getExchangeForUpdate(exchangeId);
 
         if (!exchange.getRespondent().getId().equals(userId)) {
             throw new PagemateException(ErrorCode.EXCHANGE_ACCESS_DENIED);
@@ -137,6 +141,12 @@ public class ExchangeService {
                                 .owner(exchange.getRespondent())
                                 .exchange(exchange)
                                 .build());
+                        // 참여자 행이 있어야 읽은 위치가 저장되고 안 읽은 메시지 수가 계산된다
+                        for (User participant : List.of(exchange.getRequester(), exchange.getRespondent())) {
+                            participantRepository.save(ChatRoomParticipant.builder()
+                                    .id(new ChatRoomParticipantId(newRoom.getId(), participant.getId()))
+                                    .chatRoom(newRoom).user(participant).build());
+                        }
                         Message sysMsg = messageRepository.save(Message.builder()
                                 .chatRoom(newRoom)
                                 .sender(null)
@@ -227,7 +237,7 @@ public class ExchangeService {
     // WF8: 일정 확정 - PLEDGED 상태에서 날짜/장소 입력 → SCHEDULED
     @Transactional
     public ExchangeResponse scheduleExchange(Long userId, Long exchangeId, ScheduleRequest req) {
-        Exchange exchange = getExchangeById(exchangeId);
+        Exchange exchange = getExchangeForUpdate(exchangeId);
         checkParticipant(userId, exchange);
 
         if (exchange.getStatus() != ExchangeStatus.PLEDGED) {
@@ -363,7 +373,7 @@ public class ExchangeService {
 
     @Transactional
     public ExchangeResponse cancelExchange(Long userId, Long exchangeId) {
-        Exchange exchange = getExchangeById(exchangeId);
+        Exchange exchange = getExchangeForUpdate(exchangeId);
 
         if (!exchange.getRequester().getId().equals(userId)) {
             throw new PagemateException(ErrorCode.EXCHANGE_ACCESS_DENIED);

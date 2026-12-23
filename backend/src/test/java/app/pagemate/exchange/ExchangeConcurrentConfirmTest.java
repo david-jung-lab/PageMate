@@ -36,7 +36,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 /**
- * 두 사람이 같은 순간에 확인해도 한쪽 확인이 사라지지 않아야 한다.
+ * 두 사람이 같은 순간에 요청해도 한쪽 처리가 사라지지 않아야 한다.
  *
  * 두 스레드가 각자 커밋해야 경쟁이 생기므로 {@code @Transactional} 롤백을 쓰지 않는다.
  * CI 에서는 H2 로, 로컬에서는 scripts/demo-race-test 로 MySQL + Flyway 스키마에서 돈다.
@@ -80,6 +80,11 @@ class ExchangeConcurrentConfirmTest {
         pool.shutdownNow();
         Object[] users = {requester.getId(), respondent.getId()};
         jdbc.update("DELETE FROM notifications WHERE user_id IN (?, ?)", users);
+        jdbc.update("DELETE FROM reviews WHERE reviewer_id IN (?, ?)", users);
+        String rooms = "(SELECT id FROM chat_rooms WHERE requester_id IN (?, ?))";
+        jdbc.update("DELETE FROM messages WHERE room_id IN " + rooms, users);
+        jdbc.update("DELETE FROM chat_room_participants WHERE room_id IN " + rooms, users);
+        jdbc.update("DELETE FROM chat_rooms WHERE requester_id IN (?, ?)", users);
         jdbc.update("DELETE FROM exchanges WHERE requester_id IN (?, ?)", users);
         jdbc.update("DELETE FROM books WHERE user_id IN (?, ?)", users);
         jdbc.update("DELETE FROM users WHERE id IN (?, ?)", users);
@@ -106,6 +111,36 @@ class ExchangeConcurrentConfirmTest {
     void secondConfirm() throws Exception {
         assertNoLostConfirm(ExchangeStatus.FIRST_EXCHANGED, ExchangeStatus.SECOND_EXCHANGED,
                 id -> patch("/exchanges/" + id + "/complete-second"));
+    }
+
+    @Test
+    @DisplayName("후기 동시 작성 → 항상 COMPLETED")
+    void review() throws Exception {
+        assertNoLostConfirm(ExchangeStatus.SECOND_EXCHANGED, ExchangeStatus.COMPLETED,
+                id -> post("/exchanges/" + id + "/reviews")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rating\":5}"));
+    }
+
+    @Test
+    @DisplayName("요청 취소와 수락이 동시에 오면 한쪽만 성공한다")
+    void cancelVersusAccept() throws Exception {
+        int bothSucceeded = 0;
+        for (int i = 0; i < ROUNDS; i++) {
+            Long id = saveExchange(ExchangeStatus.PENDING);
+            jdbc.update("UPDATE books SET status = 'AVAILABLE' WHERE id IN (?, ?)", requestedBook.getId(), selectedBook.getId());
+            CyclicBarrier barrier = new CyclicBarrier(2);
+            Future<Integer> cancel = pool.submit(() -> send(barrier, () -> patch("/exchanges/" + id + "/cancel"), requester));
+            Future<Integer> accept = pool.submit(() -> send(barrier, () -> patch("/exchanges/" + id + "/respond")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"action\":\"ACCEPT\",\"selectedBookId\":" + selectedBook.getId() + "}"), respondent));
+            boolean cancelled = cancel.get() == 200;
+            boolean accepted = accept.get() == 200;
+            assertThat(cancelled || accepted).as("둘 중 하나는 성공해야 한다").isTrue();
+            if (cancelled && accepted) bothSucceeded++;
+        }
+        System.out.printf("[동시 확인] 취소 vs 수락: %d회 중 둘 다 성공 %d회%n", ROUNDS, bothSucceeded);
+        assertThat(bothSucceeded).as("취소와 수락이 모두 성공한 횟수").isZero();
     }
 
     private interface RequestFor {
