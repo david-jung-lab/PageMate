@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   View, Text, FlatList, TouchableOpacity, Modal, Platform,
   StyleSheet, SafeAreaView, StatusBar, ActivityIndicator, Alert,
 } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { colors, spacing, radius, fontSize } from '../../src/theme/tokens';
 import PMIcon from '../../src/components/ui/PMIcon';
 import PMAvatar from '../../src/components/ui/PMAvatar';
@@ -48,6 +48,11 @@ export default function SwapScreen() {
   const [selectedDays, setSelectedDays] = useState(7);
   const queryClient = useQueryClient();
   const router = useRouter();
+  const [isFocused, setIsFocused] = useState(false);
+  useFocusEffect(useCallback(() => {
+    setIsFocused(true);
+    return () => setIsFocused(false);
+  }, []));
   const myUserId = useAuthStore((s) => s.user?.id);
 
   const activeStatuses: ExchangeStatus[] = [
@@ -58,6 +63,9 @@ export default function SwapScreen() {
   const { data: activeData, isLoading: activeLoading } = useQuery({
     queryKey: ['exchanges', 'active'],
     queryFn: () => exchangeApi.getMyExchanges(undefined, 0, 50),
+    // 상대가 수락·확인한 결과가 새로고침 없이 보이도록, 이 화면을 보는 동안만 다시 받는다
+    refetchInterval: isFocused ? 3000 : false,
+    refetchOnWindowFocus: 'always',
   });
 
   const completeMutation = useMutation({

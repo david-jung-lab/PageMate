@@ -53,7 +53,7 @@ export default function RespondScreen() {
 
   const handleAccept = () => {
     if (!selectedBookId) {
-      Alert.alert('책 선택', '교환할 내 책을 선택해 주세요.');
+      Alert.alert('책 선택', '빌릴 책을 선택해 주세요.');
       return;
     }
     if (Platform.OS === 'web') {
@@ -144,7 +144,7 @@ export default function RespondScreen() {
 
             <View style={styles.divider} />
 
-            <Text style={styles.sectionLabel}>교환할 내 책 선택</Text>
+            <Text style={styles.sectionLabel}>{exchange.requester.nickname}님에게 빌릴 책 선택</Text>
             {(requesterBooks ?? []).length === 0 && (
               <View style={styles.emptyBooks}>
                 <Text style={styles.emptyText}>상대방이 교환 가능한 책이 없어요</Text>
