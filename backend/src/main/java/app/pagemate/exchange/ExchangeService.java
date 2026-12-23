@@ -121,11 +121,14 @@ public class ExchangeService {
             if (req.getSelectedBookId() == null) {
                 throw new PagemateException(ErrorCode.BOOK_NOT_FOUND);
             }
+            // 상태를 읽기 전에 두 책을 먼저 잠근다
+            bookRepository.findAllByIdForUpdate(List.of(exchange.getRequestedBook().getId(), req.getSelectedBookId()));
             Book selectedBook = getBook(req.getSelectedBookId());
             if (!selectedBook.getOwner().getId().equals(exchange.getRequester().getId())) {
                 throw new PagemateException(ErrorCode.BOOK_ACCESS_DENIED);
             }
-            if (selectedBook.getStatus() != BookStatus.AVAILABLE) {
+            if (exchange.getRequestedBook().getStatus() != BookStatus.AVAILABLE
+                    || selectedBook.getStatus() != BookStatus.AVAILABLE) {
                 throw new PagemateException(ErrorCode.BOOK_NOT_AVAILABLE);
             }
 

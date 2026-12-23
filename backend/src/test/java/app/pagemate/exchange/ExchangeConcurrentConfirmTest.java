@@ -25,6 +25,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -128,12 +129,10 @@ class ExchangeConcurrentConfirmTest {
         int bothSucceeded = 0;
         for (int i = 0; i < ROUNDS; i++) {
             Long id = saveExchange(ExchangeStatus.PENDING);
-            jdbc.update("UPDATE books SET status = 'AVAILABLE' WHERE id IN (?, ?)", requestedBook.getId(), selectedBook.getId());
+            makeBooksAvailable();
             CyclicBarrier barrier = new CyclicBarrier(2);
             Future<Integer> cancel = pool.submit(() -> send(barrier, () -> patch("/exchanges/" + id + "/cancel"), requester));
-            Future<Integer> accept = pool.submit(() -> send(barrier, () -> patch("/exchanges/" + id + "/respond")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"action\":\"ACCEPT\",\"selectedBookId\":" + selectedBook.getId() + "}"), respondent));
+            Future<Integer> accept = pool.submit(() -> send(barrier, () -> accept(id, selectedBook), respondent));
             boolean cancelled = cancel.get() == 200;
             boolean accepted = accept.get() == 200;
             assertThat(cancelled || accepted).as("둘 중 하나는 성공해야 한다").isTrue();
@@ -141,6 +140,54 @@ class ExchangeConcurrentConfirmTest {
         }
         System.out.printf("[동시 확인] 취소 vs 수락: %d회 중 둘 다 성공 %d회%n", ROUNDS, bothSucceeded);
         assertThat(bothSucceeded).as("취소와 수락이 모두 성공한 횟수").isZero();
+    }
+
+    @Test
+    @DisplayName("같은 책에 걸린 두 요청을 동시에 수락하면 하나만 성공한다")
+    void acceptSameBookConcurrently() throws Exception {
+        int doubleLent = 0;
+        int errors = 0;
+        for (int i = 0; i < ROUNDS; i++) {
+            Long first = saveExchange(ExchangeStatus.PENDING);
+            Long second = saveExchange(ExchangeStatus.PENDING);
+            makeBooksAvailable();
+            CyclicBarrier barrier = new CyclicBarrier(2);
+            Future<Integer> a = pool.submit(() -> send(barrier, () -> accept(first, selectedBook), respondent));
+            Future<Integer> b = pool.submit(() -> send(barrier, () -> accept(second, selectedBook), respondent));
+            List<Integer> statuses = List.of(a.get(), b.get());
+            if (statuses.equals(List.of(200, 200))) doubleLent++;
+            else if (!statuses.contains(200) || !statuses.contains(400)) errors++;
+        }
+        System.out.printf("[동시 확인] 같은 책 두 요청 수락: %d회 중 둘 다 성공 %d회, 오류 응답 %d회%n", ROUNDS, doubleLent, errors);
+        assertThat(doubleLent).as("같은 책이 두 거래에 묶인 횟수").isZero();
+        assertThat(errors).as("한쪽 200, 한쪽 400 이 아닌 횟수").isZero();
+    }
+
+    @Test
+    @DisplayName("이미 다른 거래에 묶인 책의 요청은 차례로 수락해도 거절된다")
+    void acceptAlreadyLentBook() throws Exception {
+        Book anotherBook = saveBook(requester);
+        Long first = saveExchange(ExchangeStatus.PENDING);
+        Long second = saveExchange(ExchangeStatus.PENDING);
+        makeBooksAvailable();
+        CyclicBarrier alone = new CyclicBarrier(1);
+
+        assertThat(send(alone, () -> accept(first, selectedBook), respondent)).isEqualTo(200);
+        int status = send(alone, () -> accept(second, anotherBook), respondent);
+
+        System.out.printf("[동시 확인] 이미 묶인 책의 두 번째 수락: HTTP %d%n", status);
+        assertThat(status).isEqualTo(400);
+        assertThat(exchangeRepository.findById(second).orElseThrow().getStatus()).isEqualTo(ExchangeStatus.PENDING);
+    }
+
+    private MockHttpServletRequestBuilder accept(Long exchangeId, Book book) {
+        return patch("/exchanges/" + exchangeId + "/respond")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"action\":\"ACCEPT\",\"selectedBookId\":" + book.getId() + "}");
+    }
+
+    private void makeBooksAvailable() {
+        jdbc.update("UPDATE books SET status = 'AVAILABLE' WHERE id IN (?, ?)", requestedBook.getId(), selectedBook.getId());
     }
 
     private interface RequestFor {
