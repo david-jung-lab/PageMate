@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# 데모 DB → 서버 → 정상 응답 확인 → 앱 실행 방법 출력
+set -euo pipefail
+. "$(cd "$(dirname "$0")" && pwd)/demo-lib.sh"
+
+ensure_env
+load_env
+assert_local_db
+require_docker
+start_db
+stop_server
+build_server
+start_server
+
+cat <<MSG
+
+데모 서버가 준비됐습니다: http://localhost:$SERVER_PORT
+
+  앱(웹)              scripts/demo-app web       → http://localhost:8082
+  앱(iOS 시뮬레이터)  scripts/demo-app ios
+  촬영 직전 초기화    scripts/demo-reset
+  모두 종료           scripts/demo-down
+
+로그인 화면에서 "민준으로 시작" 또는 "서연으로 시작"을 누르세요.
+두 사람을 동시에 띄우려면 브라우저 탭을 두 개 열면 됩니다(탭마다 로그인이 분리됨).
+MSG

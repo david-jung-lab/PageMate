@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# .env.demo 값으로 앱을 띄운다. 사용법: scripts/demo-app [web|ios|android]
+set -euo pipefail
+. "$(cd "$(dirname "$0")" && pwd)/demo-lib.sh"
+
+load_env
+# 서버와 앱의 체험 로그인 키가 어긋나지 않도록 한 곳(DEMO_LOGIN_KEY)에서만 가져온다
+export EXPO_PUBLIC_DEMO_LOGIN_KEY="$DEMO_LOGIN_KEY"
+cd "$ROOT"
+[ -d node_modules ] || npm ci
+# --clear: 이전 실행의 EXPO_PUBLIC_* 값이 번들 캐시에 남는 것을 막는다
+case "${1:-web}" in
+  web)     exec npx expo start --web --port 8082 --clear ;;
+  ios)     exec npx expo run:ios --port 8082 ;;
+  android) exec npx expo run:android --port 8082 ;;
+  *)       die "사용법: scripts/demo-app [web|ios|android]" ;;
+esac

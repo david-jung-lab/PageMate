@@ -1,8 +1,10 @@
 import { Platform } from 'react-native';
 
-// 웹(브라우저)에서는 localhost, 네이티브 기기에서는 로컬 네트워크 IP 사용
+// 웹(브라우저)과 네이티브 기기는 같은 서버라도 주소가 다를 수 있어 따로 받는다.
+// (예: 웹은 localhost, 실제 폰은 컴퓨터의 LAN IP)
 const NATIVE_API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
-export const API_BASE_URL = Platform.OS === 'web' ? 'http://localhost:8080' : NATIVE_API_URL;
+const WEB_API_URL = process.env.EXPO_PUBLIC_WEB_API_URL ?? 'http://localhost:8080';
+export const API_BASE_URL = Platform.OS === 'web' ? WEB_API_URL : NATIVE_API_URL;
 
 export const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '';
 export const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '';

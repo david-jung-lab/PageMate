@@ -10,3 +10,8 @@ node_modules
 # 기획·설계 문서
 docs/
 *.md
+
+# 로컬 시연 (.env.demo 에는 데모용 비밀번호·키가 들어 있다)
+.env.demo
+.demo/
+demo-video/

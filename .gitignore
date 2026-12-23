@@ -24,3 +24,10 @@ expo-env.d.ts
 # runtime artifacts
 *.pid
 *.err
+
+# 로컬 시연
+.env.demo
+.demo/
+demo-video/node_modules/
+demo-video/out/
+demo-video/public/recordings/
