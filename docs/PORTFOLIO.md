@@ -7,14 +7,14 @@
 ## 1. 요약
 
 - **무엇** — "교환독서"(서로 책을 빌려주고 여백에 메모하며 읽고 돌려받는) 모바일 서비스. React Native 앱 + Spring Boot 서버.
-- **어디까지** — Railway에 백엔드·MySQL 운영, iOS App Store 심사 제출까지 완주. GitHub Actions CI 구축.
+- **어디까지** — Railway에 백엔드·MySQL 배포, iOS App Store 심사 제출까지 완주. GitHub Actions CI 구축.
 - **핵심** — 단순 CRUD를 넘어 **실시간 채팅(STOMP 프레임 인증) · 다단계 교환 상태 머신 · 스케줄러 · 스토리지 추상화 · 배포/심사 대응**까지, 동작하는 제품을 끝까지 책임진 기록입니다.
 
 | 지표 | 값 |
 |------|-----|
 | Flyway 마이그레이션 | 21개 |
 | 교환 상태 머신 | 9개 상태 |
-| 테스트 | 99개 (GitHub Actions CI + JaCoCo, 라인 커버리지 59%) |
+| 테스트 | 102개 (GitHub Actions CI + JaCoCo, 라인 커버리지 61%) |
 
 ---
 
@@ -46,13 +46,15 @@ stateDiagram-v2
     [*] --> PENDING: 교환 요청
     PENDING --> ACCEPTED: 수락(+책 선택)
     PENDING --> REJECTED: 거절
+    PENDING --> CANCELLED: 요청자 취소
     ACCEPTED --> PLEDGED: 양측 약속문 동의
     PLEDGED --> SCHEDULED: 1차 일정 확정
     SCHEDULED --> FIRST_EXCHANGED: 1차 교환(반납기한 시작)
     FIRST_EXCHANGED --> SECOND_EXCHANGED: 2차 교환
     SECOND_EXCHANGED --> COMPLETED: 상호평가 후 종료
-    ACCEPTED --> CANCELLED
     COMPLETED --> [*]
+    REJECTED --> [*]
+    CANCELLED --> [*]
 ```
 
 - **결과** — 복잡한 도메인 규칙이 상태 머신으로 응집되어 서비스 로직 분기가 단순해지고, "돌려받기"까지의 리마인드가 자동화됨.
@@ -78,7 +80,7 @@ stateDiagram-v2
 
 - **배경** — CI가 없어 테스트가 통과 상태인 줄 알았지만, 파이프라인 도입을 위해 전체 실행하니 **2건 실패**.
 - **해결** — ① 신규 의존성(`ExpoPushClient`) 목킹 누락으로 인한 NPE → 목 추가. ② H2 테스트 스키마에는 `ON DELETE CASCADE`가 없어 teardown 시 FK 위반 → 자식 행부터 순서 삭제. GitHub Actions(백엔드 테스트 + **JaCoCo**, 프론트 `tsc`) 구성.
-- **결과** — 전체 테스트 green(현재 99개), 라인 커버리지 측정 체계 확보. "CI 부재 → 잠복 실패"를 구조적으로 차단.
+- **결과** — 전체 테스트 green(현재 102개, 외부 연동 2개는 키가 있을 때만 실행), 라인 커버리지 측정 체계 확보. "CI 부재 → 잠복 실패"를 구조적으로 차단.
 
 ### 3-7. OAuth 전용 앱의 심사/데모 로그인 설계
 
@@ -100,9 +102,9 @@ stateDiagram-v2
 
 현재 상태를 정확히 알고 있는 것 또한 설계의 일부라고 생각합니다.
 
-- **테스트 커버리지** — 라인 커버리지 59% → 도메인 서비스 중심으로 70%대까지 보강 예정
+- **테스트 커버리지** — 라인 커버리지 61% → 도메인 서비스 중심으로 70%대까지 보강 예정
 - **쿼리 최적화** — 목록 API의 카운트 쿼리 분리, 페치 조인 튜닝 여지
-- **동시성** — 교환 상태 전이에 낙관적 락 도입 검토 (현재는 트랜잭션 경계 + 엔티티 캡슐화로 방어)
+- **동시성** — 약속 동의·1차 확인·2차 확인은 비관적 락으로 동시 확인 유실을 막음(MySQL 재현 테스트 포함). 후기 동시 작성 등 나머지 전이는 아직 락이 없어 확대 적용 예정
 - **관측성** — 구조화 로깅·메트릭 수집, 부하 테스트
 
 ---
