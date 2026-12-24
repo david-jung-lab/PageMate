@@ -115,6 +115,17 @@ class Phone {
     await sleep(hold);
   }
 
+  /** 길게 누르기 */
+  async press(locator) {
+    const box = await locator.boundingBox();
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    this.taps.push({ at: Date.now(), x: x / VIEW.width, y: y / VIEW.height });
+    await this.page.mouse.move(x, y);
+    await this.page.mouse.down();
+    await sleep(700);
+    await this.page.mouse.up();
+  }
+
   async type(testId, text) {
     await this.tap(testId);
     await this.page.keyboard.type(text, { delay: 55 });
@@ -307,6 +318,95 @@ const SCENES = {
     },
   },
 };
+
+// ── 심사 항목(신고·차단·탈퇴) 장면. 영상 PageMateReview 에 쓴다 ──────
+const openRoom = async (m) => {
+  await m.login(); await m.tab('chat');
+  await m.page.getByTestId('chat-room-3').click();
+  await m.page.getByPlaceholder('메시지를 입력하세요').waitFor();
+  await sleep(800);
+};
+const report = async (m, reason) => {
+  await m.page.getByText('신고 접수', { exact: true }).waitFor();
+  await sleep(900);
+  await m.tap(m.page.getByText(reason, { exact: true }).last());
+  await sleep(700);
+  await m.tap(m.page.getByText('신고 접수', { exact: true }).last());
+  await m.page.getByText('신고가 접수되었습니다').waitFor();
+  await sleep(1500);
+  await m.tap('alert-button-0');
+  await sleep(900);
+};
+Object.assign(SCENES, {
+  8: {
+    accounts: ['BORROWER'],
+    prepare: openRoom,
+    async act(m) {
+      await sleep(1000);
+      await m.tap('safety-menu');
+      await sleep(1100);
+      await m.tap('alert-button-0');
+      await report(m, '사기·거래 불이행');
+    },
+  },
+  9: {
+    accounts: ['BORROWER'],
+    prepare: openRoom,
+    async act(m) {
+      await sleep(900);
+      await m.press(m.page.getByText('여행의 이유 아직 빌릴 수 있을까요?').last());
+      await report(m, '욕설·괴롭힘');
+    },
+  },
+  10: {
+    accounts: ['BORROWER'],
+    prepare: openRoom,
+    async act(m) {
+      await sleep(800);
+      await m.tap('safety-menu');
+      await sleep(900);
+      await m.tap('alert-button-1');
+      await m.page.getByText('차단할까요?', { exact: false }).waitFor();
+      await sleep(1700);
+      await m.tap('alert-button-1');
+      await m.page.getByText('차단했습니다').waitFor();
+      await sleep(1300);
+      await m.tap('alert-button-0');
+      await sleep(1800);
+      await m.tap(m.page.getByTestId('tab-me').last());
+      const row = m.page.getByText('차단한 사용자').last();
+      await row.waitFor();
+      await sleep(500);
+      await m.scroll(195, 500, 0, 700, 900);
+      await sleep(400);
+      await m.tap(row);
+      const unblock = m.page.getByText('차단 해제', { exact: true }).last();
+      await unblock.waitFor();
+      await sleep(1100);
+      await m.tap(unblock);
+      await sleep(1300);
+      await m.tap('alert-button-1');
+      await m.page.getByText('차단한 사용자가 없습니다').waitFor();
+      await sleep(1500);
+    },
+  },
+  11: {
+    accounts: ['BORROWER'],
+    async prepare(m) { await m.login(); await m.tab('me'); await m.page.getByText('회원 탈퇴').last().waitFor(); await sleep(500); },
+    async act(m) {
+      await sleep(700);
+      await m.scroll(195, 500, 0, 900, 1000);
+      await sleep(600);
+      await m.tap(m.page.getByText('회원 탈퇴').last());
+      await sleep(2200);
+      await m.tap('alert-button-1');
+      await sleep(1500);
+      await m.tap('alert-button-1');
+      await m.page.getByTestId('demo-login-BORROWER').waitFor();
+      await sleep(1800);
+    },
+  },
+});
 
 const only = process.argv.slice(2);
 mkdirSync(OUT, { recursive: true });

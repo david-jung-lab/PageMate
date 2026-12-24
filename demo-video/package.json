@@ -7,6 +7,7 @@
     "record": "node record/record.mjs",
     "studio": "remotion studio src/index.ts",
     "render": "remotion render src/index.ts PageMateDemo out/pagemate-demo.mp4",
+    "render:review": "remotion render src/index.ts PageMateReview out/pagemate-review.mp4",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
