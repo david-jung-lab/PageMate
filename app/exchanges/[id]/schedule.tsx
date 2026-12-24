@@ -9,6 +9,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Svg, { Path } from 'react-native-svg';
 import { colors, spacing, radius } from '../../../src/theme/tokens';
 import { exchangeApi } from '../../../src/features/exchange/api';
+import { useAuthStore } from '../../../src/store';
 
 const ChevronLeft = () => (
   <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
@@ -76,8 +77,11 @@ export default function ScheduleScreen() {
 
   const canSubmit = isValidDate(dateInput) && place.trim().length > 0 && !scheduleMutation.isPending;
 
-  const requestedTitle = exchange?.requestedBook.title ?? '';
-  const selectedTitle = exchange?.selectedBook?.title ?? '';
+  const myUserId = useAuthStore((s) => s.user?.id);
+  // 요청자는 응답자가 고른 책을 빌려주고 요청한 책을 빌린다. 응답자는 그 반대다.
+  const isRequester = exchange?.requester.id === myUserId;
+  const lendingTitle = (isRequester ? exchange?.selectedBook?.title : exchange?.requestedBook.title) ?? '';
+  const borrowingTitle = (isRequester ? exchange?.requestedBook.title : exchange?.selectedBook?.title) ?? '';
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -104,6 +108,7 @@ export default function ScheduleScreen() {
             <Text style={styles.fieldLabel}>만남 날짜</Text>
             <TextInput
               style={styles.input}
+              testID="schedule-date"
               value={dateInput}
               onChangeText={(t) => setDateInput(formatDateInput(t))}
               placeholder="YYYY-MM-DD"
@@ -121,6 +126,7 @@ export default function ScheduleScreen() {
             <Text style={styles.fieldLabel}>만남 장소</Text>
             <TextInput
               style={styles.input}
+              testID="schedule-place"
               value={place}
               onChangeText={setPlace}
               placeholder="예: 홍대입구역 2번 출구"
@@ -135,12 +141,12 @@ export default function ScheduleScreen() {
               <Text style={styles.summaryTitle}>교환 도서</Text>
               <View style={styles.summaryRow}>
                 <Text style={styles.summaryLabel}>내가 빌려줄</Text>
-                <Text style={styles.summaryBook} numberOfLines={1}>{requestedTitle || selectedTitle}</Text>
+                <Text style={styles.summaryBook} numberOfLines={1}>{lendingTitle}</Text>
               </View>
-              {selectedTitle ? (
+              {borrowingTitle ? (
                 <View style={styles.summaryRow}>
                   <Text style={styles.summaryLabel}>내가 빌릴</Text>
-                  <Text style={styles.summaryBook} numberOfLines={1}>{requestedTitle}</Text>
+                  <Text style={styles.summaryBook} numberOfLines={1}>{borrowingTitle}</Text>
                 </View>
               ) : null}
             </View>
@@ -151,6 +157,7 @@ export default function ScheduleScreen() {
 
       <View style={styles.footer}>
         <TouchableOpacity
+          testID="schedule-submit"
           style={[styles.confirmBtn, !canSubmit && styles.confirmBtnDisabled]}
           onPress={() => scheduleMutation.mutate()}
           disabled={!canSubmit}

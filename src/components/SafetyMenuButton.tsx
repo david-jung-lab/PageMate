@@ -4,6 +4,7 @@ import { colors } from '../theme/tokens';
 import PMIcon from './ui/PMIcon';
 import ReportSheet from './ReportSheet';
 import { safetyApi } from '../features/safety/api';
+import { queryClient } from '../lib/queryClient';
 import { ReportTargetType } from '../features/safety/types';
 
 interface Props {
@@ -44,6 +45,8 @@ const SafetyMenuButton: React.FC<Props> = ({
           onPress: async () => {
             try {
               await safetyApi.blockUser(blockUserId);
+              // 보관해 둔 채팅·책 목록에 차단한 사용자가 남지 않게 다시 받는다
+              queryClient.invalidateQueries();
               onBlocked?.();
               Alert.alert('차단했습니다', `${name}님의 콘텐츠가 더 이상 표시되지 않습니다.`);
             } catch {
@@ -69,7 +72,7 @@ const SafetyMenuButton: React.FC<Props> = ({
 
   return (
     <>
-      <TouchableOpacity onPress={openMenu} activeOpacity={0.7} style={styles.btn} hitSlop={8}>
+      <TouchableOpacity onPress={openMenu} activeOpacity={0.7} style={styles.btn} hitSlop={8} testID="safety-menu">
         <PMIcon name="more" size={size} color={color} />
       </TouchableOpacity>
 

@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# 동시 확인 테스트를 H2 대신 로컬 MySQL + Flyway 스키마에서 돌린다. 데모 데이터와 분리된 스키마를 쓴다.
+set -euo pipefail
+. "$(cd "$(dirname "$0")" && pwd)/demo-lib.sh"
+
+load_env
+assert_local_db
+require_docker
+start_db
+compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot' <<SQL
+DROP DATABASE IF EXISTS pagemate_race_test;
+CREATE DATABASE pagemate_race_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+SQL
+
+export SPRING_DATASOURCE_URL="jdbc:mysql://127.0.0.1:$DEMO_DB_PORT/pagemate_race_test?useSSL=false&serverTimezone=Asia/Seoul&allowPublicKeyRetrieval=true"
+export SPRING_DATASOURCE_USERNAME="$DB_USERNAME" SPRING_DATASOURCE_PASSWORD="$DB_PASSWORD"
+export SPRING_DATASOURCE_DRIVER_CLASS_NAME=com.mysql.cj.jdbc.Driver
+export SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT=org.hibernate.dialect.MySQLDialect
+export SPRING_JPA_HIBERNATE_DDL_AUTO=validate SPRING_FLYWAY_ENABLED=true
+
+cd "$ROOT/backend"
+rc=0
+sh ./gradlew test --tests '*ExchangeConcurrentConfirmTest' --rerun -x jacocoTestReport > "$RUN_DIR/race-test.log" 2>&1 || rc=$?
+grep -hE '^\[동시 확인\]' build/test-results/test/*ExchangeConcurrentConfirmTest.xml || tail -30 "$RUN_DIR/race-test.log"
+[ "$rc" -eq 0 ] && say "통과" || die "실패. 전체 로그: .demo/race-test.log"

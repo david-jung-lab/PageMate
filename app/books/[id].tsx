@@ -101,7 +101,7 @@ export default function BookDetailScreen() {
 
       {/* 헤더 */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
+        <TouchableOpacity testID="back" style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
           <PMIcon name="chevronRight" size={20} color={colors.text} strokeWidth={2} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>도서 상세</Text>
@@ -209,6 +209,7 @@ export default function BookDetailScreen() {
         {myUserId !== book.owner.id && (
           <View style={styles.actionSection}>
             <TouchableOpacity
+              testID="exchange-request"
               style={[
                 styles.exchangeBtn,
                 (book.status !== 'AVAILABLE' || exchangeMutation.isPending) && styles.exchangeBtnDisabled,

@@ -53,7 +53,7 @@ export default function RespondScreen() {
 
   const handleAccept = () => {
     if (!selectedBookId) {
-      Alert.alert('책 선택', '교환할 내 책을 선택해 주세요.');
+      Alert.alert('책 선택', '빌릴 책을 선택해 주세요.');
       return;
     }
     if (Platform.OS === 'web') {
@@ -144,7 +144,7 @@ export default function RespondScreen() {
 
             <View style={styles.divider} />
 
-            <Text style={styles.sectionLabel}>교환할 내 책 선택</Text>
+            <Text style={styles.sectionLabel}>{exchange.requester.nickname}님에게 빌릴 책 선택</Text>
             {(requesterBooks ?? []).length === 0 && (
               <View style={styles.emptyBooks}>
                 <Text style={styles.emptyText}>상대방이 교환 가능한 책이 없어요</Text>
@@ -154,6 +154,7 @@ export default function RespondScreen() {
         }
         renderItem={({ item }: { item: ExchangeBookInfo }) => (
           <TouchableOpacity
+            testID={`requester-book-${item.id}`}
             style={[styles.bookItem, selectedBookId === item.id && styles.bookItemSelected]}
             onPress={() => setSelectedBookId(item.id)}
             activeOpacity={0.75}
@@ -181,6 +182,7 @@ export default function RespondScreen() {
       {/* 하단 액션 버튼 */}
       <View style={styles.footer}>
         <TouchableOpacity
+          testID="respond-reject"
           style={styles.rejectBtn}
           onPress={handleReject}
           disabled={respondMutation.isPending}
@@ -189,6 +191,7 @@ export default function RespondScreen() {
           <Text style={styles.rejectBtnText}>거절하기</Text>
         </TouchableOpacity>
         <TouchableOpacity
+          testID="respond-accept"
           style={[
             styles.acceptBtn,
             (!selectedBookId || respondMutation.isPending) && styles.acceptBtnDisabled,

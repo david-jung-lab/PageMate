@@ -30,7 +30,7 @@
 | 구분 | 내용 |
 |------|------|
 | 플랫폼 | iOS / Android (React Native · Expo) |
-| 배포 | 백엔드 Railway 운영, iOS App Store 심사 제출 |
+| 배포 | 백엔드 Railway 배포, iOS App Store 심사 제출 |
 | 팀 구성 | 2인 — 역할 분담은 아래 **9. 팀 & 역할** 참고 |
 
 > **심사관/체험용 로그인**: 소셜 로그인(구글·카카오) 전용 앱이라, 앱 스토어 심사 및 데모를 위해 시드 데이터가 채워진 계정으로 즉시 로그인하는 **데모 로그인 경로**를 별도 설계했습니다.
@@ -90,7 +90,7 @@ flowchart LR
 
 ## 4. 핵심 기능
 
-- **소셜 로그인 + JWT** — 구글·카카오 OAuth 서버사이드 코드 교환, Access(1h)/Refresh(14d) 토큰 회전
+- **소셜 로그인 + JWT** — 구글·카카오 OAuth 서버사이드 코드 교환, Access(1h)/Refresh(14d) 토큰, 만료 시 자동 재발급
 - **도서 등록·탐색** — 카카오 도서 API 프록시 검색, 동네·장르 필터, 정렬
 - **교환(대여-반납) 플로우** — 요청 → 수락 → 약속문 동의 → 일정 확정 → 1·2차 교환 → 상호평가, 다단계 상태 머신
 - **실시간 채팅** — WebSocket/STOMP 1:1 채팅, 이미지 메시지, 커서 페이지네이션
@@ -106,7 +106,7 @@ flowchart LR
 
 | 결정 | 요약 | 근거 |
 |------|------|------|
-| **STOMP 프레임 단위 인증** | 핸드셰이크만 열고 CONNECT/SEND 프레임마다 JWT 검증 (`StompAuthChannelInterceptor`) | WebSocket은 최초 핸드셰이크 후 HTTP 필터가 개입 못 함 → 프레임 인터셉터로 인가 |
+| **STOMP 프레임 단위 인증** | 핸드셰이크만 열고 CONNECT에서 JWT, SUBSCRIBE에서 채팅방 참여자를 검증 (`StompAuthChannelInterceptor`), 발신 권한은 `ChatService`에서 확인 | WebSocket은 최초 핸드셰이크 후 HTTP 필터가 개입 못 함 → 프레임 인터셉터로 인가 |
 | **Expo Push 채택 (vs FCM)** | firebase-admin 제거, Expo Push로 전환 | Expo 관리형 앱에 최적, APNs 키를 EAS가 자동 관리 → 설정 복잡도↓, 성능 동일 |
 | **이미지 저장소 추상화** | `ImageStorage` 인터페이스 + `CloudinaryStorage` | S3→Cloudinary 교체를 인터페이스 뒤로 격리, 프로필·채팅 이미지 공통 재사용 |
 | **계정 탈퇴 = soft delete** | 행 삭제 대신 개인정보 제거 + `deleted_at`, 조회에서 제외 | 거래·채팅·리뷰가 사용자를 참조 → 무결성 보존하며 Apple 5.1.1(v) 대응 |

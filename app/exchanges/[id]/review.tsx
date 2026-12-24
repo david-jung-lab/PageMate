@@ -5,7 +5,7 @@ import {
   KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Svg, { Path, Polygon } from 'react-native-svg';
 import { colors, spacing, radius } from '../../../src/theme/tokens';
 import { exchangeApi } from '../../../src/features/exchange/api';
@@ -34,6 +34,7 @@ const StarIcon = ({ filled, size = 40 }: { filled: boolean; size?: number }) => 
 export default function ReviewScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const myUserId = useAuthStore((s) => s.user?.id);
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
@@ -54,6 +55,8 @@ export default function ReviewScreen() {
   const reviewMutation = useMutation({
     mutationFn: () => reviewApi.createReview(Number(id), rating, comment.trim() || undefined),
     onSuccess: () => {
+      // 양쪽 후기가 모이면 거래가 완료되므로 목록을 다시 받아야 '평가하기'가 남지 않는다
+      queryClient.invalidateQueries({ queryKey: ['exchanges'] });
       if (Platform.OS === 'web') {
         window.alert(`${partnerNickname}님께 평가를 남겼어요.`);
         router.replace('/(tabs)/swap' as any);
@@ -103,7 +106,7 @@ export default function ReviewScreen() {
           {/* 별점 */}
           <View style={styles.starsRow}>
             {[1, 2, 3, 4, 5].map((v) => (
-              <TouchableOpacity key={v} onPress={() => setRating(v)} activeOpacity={0.75}>
+              <TouchableOpacity key={v} testID={`review-star-${v}`} onPress={() => setRating(v)} activeOpacity={0.75}>
                 <StarIcon filled={v <= rating} size={44} />
               </TouchableOpacity>
             ))}
@@ -121,6 +124,7 @@ export default function ReviewScreen() {
               <View style={styles.optionalBadge}><Text style={styles.optionalText}>선택</Text></View>
             </View>
             <TextInput
+              testID="review-comment"
               style={styles.commentInput}
               value={comment}
               onChangeText={(t) => setComment(t.slice(0, COMMENT_MAX))}
@@ -149,6 +153,7 @@ export default function ReviewScreen() {
 
       <View style={styles.footer}>
         <TouchableOpacity
+          testID="review-submit"
           style={[styles.submitBtn, !canSubmit && styles.submitBtnDisabled]}
           disabled={!canSubmit}
           onPress={() => reviewMutation.mutate()}

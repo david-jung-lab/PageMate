@@ -24,6 +24,7 @@ import { profileApi } from '../../src/features/profile/api';
 import { locationApi, LocationResult } from '../../src/features/locations/api';
 import { CoverColor } from '../../src/features/books/types';
 import { Exchange } from '../../src/features/exchange/types';
+import { daysUntil } from '../../src/lib/date';
 import { storage } from '../../src/lib/storage';
 import { GENRES } from '../../src/constants';
 import { useAuthStore } from '../../src/store';
@@ -81,7 +82,7 @@ const ChevronRight = ({ size = 12, color = C.text2 }: { size?: number; color?: s
 // ─── Active exchange card ─────────────────────────────────────────────────────
 function calcDaysLeft(dueDate: string | null): number | null {
   if (!dueDate) return null;
-  return Math.ceil((new Date(dueDate).getTime() - Date.now()) / 86400000);
+  return daysUntil(dueDate);
 }
 
 const ActiveExchangeCard = ({ exchange, myUserId, onChat }: { exchange: Exchange; myUserId: number | undefined; onChat?: () => void }) => {
@@ -160,14 +161,14 @@ const ShareIcon = () => (
 
 // ─── Near book card (image + title + location) ────────────────────────────────
 const NearBookCard = ({
-  title, author, imageUrl, color, neighborhood, ownerNickname, onPress,
+  testID, title, author, imageUrl, color, neighborhood, ownerNickname, onPress,
 }: {
-  title: string; author: string; imageUrl: string | null;
+  testID?: string; title: string; author: string; imageUrl: string | null;
   color: CoverColor; neighborhood: string | null; ownerNickname: string; onPress: () => void;
 }) => {
   const { bg, fg } = MINI_COVER[color] ?? MINI_COVER.blue;
   return (
-    <TouchableOpacity style={nearCardSt.card} onPress={onPress} activeOpacity={0.85}>
+    <TouchableOpacity testID={testID} style={nearCardSt.card} onPress={onPress} activeOpacity={0.85}>
       <View style={nearCardSt.imageArea}>
         {/* 그림자용 outer, overflow:hidden용 inner 분리 */}
         <View style={nearCardSt.bookShadow}>
@@ -601,7 +602,7 @@ export default function HomeScreen() {
       {/* Header */}
       <View style={s.header}>
         <Image source={require('../../assets/images/logo.png')} style={s.logo} resizeMode="contain" />
-        <TouchableOpacity style={s.bell} onPress={() => router.push('/notifications')} activeOpacity={0.7}>
+        <TouchableOpacity testID="home-notifications" style={s.bell} onPress={() => router.push('/notifications')} activeOpacity={0.7}>
           <BellIcon />
         </TouchableOpacity>
       </View>
@@ -685,6 +686,7 @@ export default function HomeScreen() {
               {nearBooks.content.map((b) => (
                 <NearBookCard
                   key={b.id}
+                  testID={`near-book-${b.id}`}
                   title={b.title}
                   author={b.author}
                   imageUrl={b.imageUrl}
@@ -714,6 +716,7 @@ export default function HomeScreen() {
               {recentBooks.content.map((b, i) => (
                 <TouchableOpacity
                   key={b.id}
+                  testID={`recent-book-${b.id}`}
                   style={[s.listRow, i > 0 && s.listRowBorder]}
                   onPress={() => router.push(`/books/${b.id}`)}
                   activeOpacity={0.75}

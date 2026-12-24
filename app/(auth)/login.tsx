@@ -300,6 +300,7 @@ export default function LoginScreen() {
             {demoAccounts.map((acc) => (
               <Pressable
                 key={acc.key}
+                testID={`demo-login-${acc.key}`}
                 onPress={() => handleDemo(acc.key)}
                 disabled={!!loading}
                 style={({ pressed }) => [

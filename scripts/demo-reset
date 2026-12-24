@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# 데모 DB 만 비우고 V1~V21 을 처음부터 다시 적용한다. 반납 D-3 같은 상대 날짜가 오늘 기준으로 맞춰진다.
+set -euo pipefail
+. "$(cd "$(dirname "$0")" && pwd)/demo-lib.sh"
+
+load_env
+assert_local_db
+require_docker
+start_db
+stop_server
+say "데모 DB 초기화 ($DEMO_DB_NAME)"
+# DB_URL 로 접속하지 않고 데모 컨테이너 안에서만 실행해, 다른 DB 를 지울 경로를 없앤다
+compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot' <<SQL
+DROP DATABASE IF EXISTS $DEMO_DB_NAME;
+CREATE DATABASE $DEMO_DB_NAME CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+SQL
+[ -n "$(ls "$ROOT"/backend/build/libs/*-SNAPSHOT.jar 2>/dev/null)" ] || build_server
+start_server
+say "초기화 완료. 열려 있던 앱은 새로고침 후 다시 로그인하세요."

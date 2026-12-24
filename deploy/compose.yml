@@ -1,0 +1,72 @@
+# 서버 한 대에서 MySQL + 백엔드 + HTTPS 를 함께 돌린다. 직접 실행하기보다 deploy/up 을 쓴다.
+name: pagemate
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    command: >-
+      --default-time-zone=+09:00
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_DATABASE: pagemate
+      MYSQL_USER: pagemate
+      MYSQL_PASSWORD: ${DB_PASSWORD:?}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -upagemate -p\"$$MYSQL_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+  server:
+    build:
+      context: ../backend
+      dockerfile: ../deploy/Dockerfile
+    restart: unless-stopped
+    mem_limit: 1500m
+    depends_on:
+      mysql:
+        condition: service_healthy
+    # 카카오·구글·Cloudinary 값은 .env.deploy 에서 그대로 넘긴다
+    env_file: ../.env.deploy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      DB_URL: jdbc:mysql://mysql:3306/pagemate?useSSL=false&serverTimezone=Asia/Seoul&allowPublicKeyRetrieval=true
+      DB_USERNAME: pagemate
+      DB_PASSWORD: ${DB_PASSWORD:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+      # application.yml 은 기본으로 켜져 있으므로 여기서 닫는다.
+      # 키가 빈 값이면 서버가 키 검사를 건너뛰므로 반드시 있어야 한다.
+      DEMO_LOGIN_ENABLED: ${DEMO_LOGIN_ENABLED:-false}
+      DEMO_LOGIN_KEY: ${DEMO_LOGIN_KEY:?}
+      SWAGGER_ENABLED: "false"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/books?page=0&size=1"]
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      retries: 6
+
+  # 밖으로 열리는 것은 이 컨테이너뿐이다. 서버와 DB 는 포트를 열지 않는다.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - server
+    environment:
+      DOMAIN: ${DOMAIN:?}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+
+volumes:
+  mysql-data:
+  caddy-data:

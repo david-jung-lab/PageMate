@@ -166,6 +166,7 @@ export default function AgreementScreen() {
 
       <View style={styles.footer}>
         <TouchableOpacity
+          testID="pledge-agree"
           style={[styles.agreeBtn, (myPledged || pledgeMutation.isPending) && styles.agreeBtnDisabled]}
           onPress={handleAgree}
           activeOpacity={0.85}

@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import * as WebBrowser from 'expo-web-browser';
 import { queryClient } from '../src/lib/queryClient';
 import { useAuthStore } from '../src/store';
+import WebAlertHost from '../src/components/WebAlertHost';
 import {
   useFonts,
   NotoSerifKR_400Regular,
@@ -48,6 +49,7 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <AuthGuard />
       <Stack screenOptions={{ headerShown: false }} />
+      <WebAlertHost />
     </QueryClientProvider>
   );
 }

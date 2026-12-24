@@ -5,6 +5,9 @@ import app.pagemate.book.Book;
 import app.pagemate.book.BookRepository;
 import app.pagemate.book.BookStatus;
 import app.pagemate.chat.ChatRoom;
+import app.pagemate.chat.ChatRoomParticipant;
+import app.pagemate.chat.ChatRoomParticipantId;
+import app.pagemate.chat.ChatRoomParticipantRepository;
 import app.pagemate.chat.ChatRoomRepository;
 import app.pagemate.chat.Message;
 import app.pagemate.chat.MessageRepository;
@@ -38,6 +41,7 @@ public class ExchangeService {
     private final UserRepository userRepository;
     private final ChatRoomRepository chatRoomRepository;
     private final MessageRepository messageRepository;
+    private final ChatRoomParticipantRepository participantRepository;
     private final NotificationService notificationService;
     private final BlockService blockService;
 
@@ -104,7 +108,7 @@ public class ExchangeService {
 
     @Transactional
     public ExchangeResponse respondToExchange(Long userId, Long exchangeId, RespondRequest req) {
-        Exchange exchange = getExchangeById(exchangeId);
+        Exchange exchange = getExchangeForUpdate(exchangeId);
 
         if (!exchange.getRespondent().getId().equals(userId)) {
             throw new PagemateException(ErrorCode.EXCHANGE_ACCESS_DENIED);
@@ -117,11 +121,14 @@ public class ExchangeService {
             if (req.getSelectedBookId() == null) {
                 throw new PagemateException(ErrorCode.BOOK_NOT_FOUND);
             }
+            // 상태를 읽기 전에 두 책을 먼저 잠근다
+            bookRepository.findAllByIdForUpdate(List.of(exchange.getRequestedBook().getId(), req.getSelectedBookId()));
             Book selectedBook = getBook(req.getSelectedBookId());
             if (!selectedBook.getOwner().getId().equals(exchange.getRequester().getId())) {
                 throw new PagemateException(ErrorCode.BOOK_ACCESS_DENIED);
             }
-            if (selectedBook.getStatus() != BookStatus.AVAILABLE) {
+            if (exchange.getRequestedBook().getStatus() != BookStatus.AVAILABLE
+                    || selectedBook.getStatus() != BookStatus.AVAILABLE) {
                 throw new PagemateException(ErrorCode.BOOK_NOT_AVAILABLE);
             }
 
@@ -137,6 +144,12 @@ public class ExchangeService {
                                 .owner(exchange.getRespondent())
                                 .exchange(exchange)
                                 .build());
+                        // 참여자 행이 있어야 읽은 위치가 저장되고 안 읽은 메시지 수가 계산된다
+                        for (User participant : List.of(exchange.getRequester(), exchange.getRespondent())) {
+                            participantRepository.save(ChatRoomParticipant.builder()
+                                    .id(new ChatRoomParticipantId(newRoom.getId(), participant.getId()))
+                                    .chatRoom(newRoom).user(participant).build());
+                        }
                         Message sysMsg = messageRepository.save(Message.builder()
                                 .chatRoom(newRoom)
                                 .sender(null)
@@ -176,7 +189,7 @@ public class ExchangeService {
     // WF7: 약속문 동의 - ACCEPTED 상태에서 양측이 순서대로 동의 → 둘 다 동의 시 PLEDGED
     @Transactional
     public ExchangeResponse pledgeExchange(Long userId, Long exchangeId) {
-        Exchange exchange = getExchangeById(exchangeId);
+        Exchange exchange = getExchangeForUpdate(exchangeId);
         checkParticipant(userId, exchange);
 
         if (exchange.getStatus() != ExchangeStatus.ACCEPTED) {
@@ -227,7 +240,7 @@ public class ExchangeService {
     // WF8: 일정 확정 - PLEDGED 상태에서 날짜/장소 입력 → SCHEDULED
     @Transactional
     public ExchangeResponse scheduleExchange(Long userId, Long exchangeId, ScheduleRequest req) {
-        Exchange exchange = getExchangeById(exchangeId);
+        Exchange exchange = getExchangeForUpdate(exchangeId);
         checkParticipant(userId, exchange);
 
         if (exchange.getStatus() != ExchangeStatus.PLEDGED) {
@@ -253,7 +266,7 @@ public class ExchangeService {
     // WF9: 1차 교환 완료 - SCHEDULED 상태에서 양측이 각각 확인 → 둘 다 확인 시 FIRST_EXCHANGED
     @Transactional
     public ExchangeResponse completeExchange(Long userId, Long exchangeId, CompleteRequest req) {
-        Exchange exchange = getExchangeById(exchangeId);
+        Exchange exchange = getExchangeForUpdate(exchangeId);
         checkParticipant(userId, exchange);
 
         if (exchange.getStatus() != ExchangeStatus.SCHEDULED) {
@@ -307,7 +320,7 @@ public class ExchangeService {
     // WF11: 2차 교환 완료 - FIRST_EXCHANGED 상태에서 양측이 각각 확인 → 둘 다 확인 시 SECOND_EXCHANGED
     @Transactional
     public ExchangeResponse completeSecondExchange(Long userId, Long exchangeId) {
-        Exchange exchange = getExchangeById(exchangeId);
+        Exchange exchange = getExchangeForUpdate(exchangeId);
         checkParticipant(userId, exchange);
 
         if (exchange.getStatus() != ExchangeStatus.FIRST_EXCHANGED) {
@@ -363,7 +376,7 @@ public class ExchangeService {
 
     @Transactional
     public ExchangeResponse cancelExchange(Long userId, Long exchangeId) {
-        Exchange exchange = getExchangeById(exchangeId);
+        Exchange exchange = getExchangeForUpdate(exchangeId);
 
         if (!exchange.getRequester().getId().equals(userId)) {
             throw new PagemateException(ErrorCode.EXCHANGE_ACCESS_DENIED);
@@ -397,6 +410,11 @@ public class ExchangeService {
 
     private Exchange getExchangeById(Long exchangeId) {
         return exchangeRepository.findById(exchangeId)
+                .orElseThrow(() -> new PagemateException(ErrorCode.EXCHANGE_NOT_FOUND));
+    }
+
+    private Exchange getExchangeForUpdate(Long exchangeId) {
+        return exchangeRepository.findByIdForUpdate(exchangeId)
                 .orElseThrow(() -> new PagemateException(ErrorCode.EXCHANGE_NOT_FOUND));
     }
 
