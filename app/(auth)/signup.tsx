@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { errorMessage } from '@/lib/api';
 import {
   View,
   Text,
@@ -18,6 +19,7 @@ import Svg, { Path, Circle } from 'react-native-svg';
 import { router } from 'expo-router';
 import { profileApi } from '@/features/profile/api';
 import { locationApi, LocationResult } from '@/features/locations/api';
+import { useAuthStore } from '@/store/index';
 import { GENRES } from '@/constants';
 import { colors, radius, spacing, fontSize } from '@/theme/tokens';
 
@@ -41,7 +43,11 @@ export default function SignUpScreen() {
   const [submitting, setSubmitting] = useState(false);
 
   // Step 1 — 닉네임
-  const [nickname, setNickname] = useState('');
+  // 소셜 계정에서 받은 이름을 미리 채워 다시 묻지 않는다
+  const [nickname, setNickname] = useState(() => {
+    const given = useAuthStore.getState().user?.nickname ?? '';
+    return isValidNickname(given) ? given : '';
+  });
   const [focused, setFocused] = useState(false);
   const trimmed = nickname.trim();
   const nicknameValid = isValidNickname(trimmed);
@@ -109,8 +115,8 @@ export default function SignUpScreen() {
         tags: Array.from(genres),
       });
       router.replace('/(tabs)');
-    } catch {
-      Alert.alert('오류', '프로필 저장에 실패했어요. 다시 시도해주세요.');
+    } catch (e) {
+      Alert.alert('오류', errorMessage(e, '프로필 저장에 실패했어요. 다시 시도해주세요.'));
     } finally {
       setSubmitting(false);
     }

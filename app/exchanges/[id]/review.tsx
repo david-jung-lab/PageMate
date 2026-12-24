@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { errorMessage } from '@/lib/api';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView,
   StyleSheet, SafeAreaView, StatusBar, ActivityIndicator, Alert,
@@ -71,7 +72,7 @@ export default function ReviewScreen() {
       if (code === 'VALIDATION_ERROR') {
         Alert.alert('알림', '이미 평가를 남기셨어요.');
       } else {
-        Alert.alert('오류', '평가 제출에 실패했어요.');
+        Alert.alert('오류', errorMessage(err, '평가 제출에 실패했어요.'));
       }
     },
   });

@@ -1,5 +1,5 @@
 package app.pagemate.auth;
 
 public enum OAuthProvider {
-    KAKAO, GOOGLE
+    KAKAO, GOOGLE, APPLE
 }

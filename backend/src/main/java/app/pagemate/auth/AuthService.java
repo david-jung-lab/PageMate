@@ -1,5 +1,9 @@
 package app.pagemate.auth;
 
+import app.pagemate.user.ProfileService;
+import app.pagemate.common.service.ContentFilter;
+import app.pagemate.auth.dto.AppleLoginRequest;
+import app.pagemate.auth.client.AppleOAuthClient;
 import app.pagemate.auth.client.GoogleOAuthClient;
 import app.pagemate.auth.client.KakaoOAuthClient;
 import app.pagemate.auth.dto.AuthResponse;
@@ -28,6 +32,9 @@ public class AuthService {
     private final JwtProvider jwtProvider;
     private final KakaoOAuthClient kakaoOAuthClient;
     private final GoogleOAuthClient googleOAuthClient;
+    private final AppleOAuthClient appleOAuthClient;
+    private final DemoAccountService demoAccountService;
+    private final ProfileService profileService;
 
     @Value("${demo.login.enabled:false}")
     private boolean demoLoginEnabled;
@@ -68,7 +75,7 @@ public class AuthService {
 
         User user = userRepository
                 .findByOauthProviderAndOauthId(target.getProvider(), target.getOauthId())
-                .orElseThrow(() -> new PagemateException(ErrorCode.USER_NOT_FOUND));
+                .orElseGet(() -> demoAccountService.recreate(target));
         return issueTokens(user, false);
     }
 
@@ -82,6 +89,43 @@ public class AuthService {
     public AuthResponse loginWithGoogle(String authorizationCode, String redirectUri) {
         GoogleOAuthClient.UserInfo info = googleOAuthClient.getUserInfo(authorizationCode, redirectUri);
         return processLogin(OAuthProvider.GOOGLE, info.oauthId(), info.nickname(), info.email(), info.profileImage());
+    }
+
+    @Transactional
+    public AuthResponse loginWithApple(AppleLoginRequest request) {
+        AppleOAuthClient.UserInfo info = appleOAuthClient.verify(request.identityToken());
+        AuthResponse response = processLogin(
+                OAuthProvider.APPLE, info.oauthId(), appleNickname(request.fullName()), info.email(), null);
+
+        String appleToken = appleOAuthClient.fetchRefreshToken(request.authorizationCode());
+        if (appleToken != null) {
+            userRepository.findById(response.getUser().getId())
+                    .ifPresent(user -> user.updateAppleRefreshToken(appleToken));
+        }
+        return response;
+    }
+
+    /** 사용자가 Apple 설정에서 연결을 끊거나 Apple 계정을 지웠을 때 Apple 이 보내는 알림을 처리한다. */
+    @Transactional
+    public void handleAppleNotification(String payload) {
+        AppleOAuthClient.AccountEvent event = appleOAuthClient.verifyNotification(payload);
+        userRepository.findByOauthProviderAndOauthId(OAuthProvider.APPLE, event.oauthId()).ifPresent(user -> {
+            switch (event.type()) {
+                case "consent-revoked" -> {
+                    user.clearRefreshToken();
+                    user.updateAppleRefreshToken(null);
+                }
+                case "account-delete", "account-deleted" -> profileService.deleteAccount(user.getId());
+                default -> { /* 이메일 전달 설정 변경은 이메일을 보내지 않으므로 할 일이 없다 */ }
+            }
+        });
+    }
+
+    /** 이름은 첫 로그인에만 오고 숨길 수도 있어, 가입 화면에서 바꿀 수 있는 기본값을 준다. */
+    private String appleNickname(String fullName) {
+        String name = fullName == null ? "" : ContentFilter.mask(fullName.trim());
+        if (name.isEmpty()) return "책이웃";
+        return name.length() > 30 ? name.substring(0, 30) : name;
     }
 
     private AuthResponse processLogin(OAuthProvider provider, String oauthId, String nickname, String email, String profileImage) {

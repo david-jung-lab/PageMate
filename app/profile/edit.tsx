@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { errorMessage } from '@/lib/api';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView,
   StyleSheet, SafeAreaView, Alert, ActivityIndicator,
@@ -155,8 +156,8 @@ export default function ProfileEditScreen() {
       const params: ProfileUpdateParams = { nickname, bio, location, avatarColor, tags };
       await profileApi.updateMyProfile(params);
       router.back();
-    } catch {
-      Alert.alert('저장에 실패했습니다. 다시 시도해주세요.');
+    } catch (e) {
+      Alert.alert('저장 실패', errorMessage(e, '다시 시도해주세요.'));
     } finally {
       setSaving(false);
     }

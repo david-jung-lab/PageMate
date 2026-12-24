@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { errorMessage } from '@/lib/api';
 import {
   View, Text, TextInput, ScrollView, TouchableOpacity, Image,
   StyleSheet, SafeAreaView, StatusBar, ActivityIndicator, Alert,
@@ -184,8 +185,8 @@ export default function NewBookScreen() {
       Alert.alert('등록 완료', '도서가 등록되었어요!');
       router.back();
     },
-    onError: () => {
-      Alert.alert('오류', '도서 등록에 실패했어요. 다시 시도해주세요.');
+    onError: (e) => {
+      Alert.alert('오류', errorMessage(e, '도서 등록에 실패했어요. 다시 시도해주세요.'));
     },
   });
 

@@ -42,3 +42,8 @@ api.interceptors.response.use(
     return Promise.reject(error);
   },
 );
+
+/** 서버가 보낸 안내 문구가 있으면 그대로 보여준다 (부적절한 표현 거부 등) */
+export function errorMessage(e: any, fallback: string): string {
+  return e?.response?.data?.error?.message ?? fallback;
+}

@@ -1,5 +1,6 @@
 package app.pagemate.chat;
 
+import app.pagemate.common.service.ContentFilter;
 import app.pagemate.block.BlockService;
 import app.pagemate.book.Book;
 import app.pagemate.book.BookRepository;
@@ -95,8 +96,9 @@ public class ChatService {
 
     @Transactional
     public MessageResponse sendMessage(Long senderId, Long roomId, String content) {
-        return persistAndBroadcast(senderId, roomId, content, MessageType.TEXT,
-                content, "님이 메시지를 보냈어요.");
+        String filtered = ContentFilter.mask(content);
+        return persistAndBroadcast(senderId, roomId, filtered, MessageType.TEXT,
+                filtered, "님이 메시지를 보냈어요.");
     }
 
     /** 이미지 메시지 전송: Cloudinary 업로드 → IMAGE 메시지 저장·브로드캐스트 */

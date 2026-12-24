@@ -1,5 +1,9 @@
 package app.pagemate.user;
 
+import java.util.Set;
+import java.util.EnumSet;
+import app.pagemate.common.service.ContentFilter;
+import app.pagemate.auth.client.AppleOAuthClient;
 import app.pagemate.book.BookRepository;
 import app.pagemate.book.BookStatus;
 import app.pagemate.book.dto.BookPageResponse;
@@ -40,6 +44,10 @@ public class ProfileService {
             ExchangeStatus.SECOND_EXCHANGED
     );
 
+    /** 책이 예약됐지만 아직 전달되지 않은 상태 */
+    private static final Set<ExchangeStatus> BEFORE_HANDOVER = EnumSet.of(
+            ExchangeStatus.ACCEPTED, ExchangeStatus.PLEDGED, ExchangeStatus.SCHEDULED);
+
     private final UserRepository userRepository;
     private final BookRepository bookRepository;
     private final BookQueryRepository bookQueryRepository;
@@ -48,6 +56,7 @@ public class ProfileService {
     private final ExchangeRepository exchangeRepository;
     private final NotificationRepository notificationRepository;
     private final BlockService blockService;
+    private final AppleOAuthClient appleOAuthClient;
 
     public ProfileResponse getMyProfile(Long userId) {
         User user = userRepository.findById(userId)
@@ -57,6 +66,7 @@ public class ProfileService {
 
     @Transactional
     public ProfileResponse updateMyProfile(Long userId, ProfileUpdateRequest req) {
+        ContentFilter.requireClean(req.getNickname(), req.getHandle(), req.getBio());
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new PagemateException(ErrorCode.USER_NOT_FOUND));
 
@@ -89,6 +99,7 @@ public class ProfileService {
 
     @Transactional
     public ProfileResponse onboard(Long userId, OnboardRequest req) {
+        ContentFilter.requireClean(req.nickname(), req.handle(), req.bio());
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new PagemateException(ErrorCode.USER_NOT_FOUND));
 
@@ -150,7 +161,14 @@ public class ProfileService {
 
         // 상대방이 무기한 대기하지 않도록 진행 중인 대여를 모두 취소한다
         exchangeRepository.findByUserIdAndStatusIn(userId, ACTIVE_EXCHANGE_STATUSES)
-                .forEach(Exchange::cancel);
+                .forEach(exchange -> {
+                    // 아직 책을 주고받기 전이면 상대방 책을 다시 빌려줄 수 있게 풀어 준다
+                    if (BEFORE_HANDOVER.contains(exchange.getStatus())) {
+                        exchange.getRequestedBook().updateStatus(BookStatus.AVAILABLE);
+                        exchange.getSelectedBook().updateStatus(BookStatus.AVAILABLE);
+                    }
+                    exchange.cancel();
+                });
 
         // 등록한 도서는 거래 이력이 참조하므로 행을 남기되,
         // 대여 목록 조회에서 탈퇴 사용자의 도서를 제외한다 (BookQueryRepository.findBooks)
@@ -159,6 +177,10 @@ public class ProfileService {
 
         if (user.getProfileImage() != null) {
             imageStorage.delete(user.getProfileImage());
+        }
+
+        if (user.getAppleRefreshToken() != null) {
+            appleOAuthClient.revoke(user.getAppleRefreshToken());
         }
 
         user.softDelete();

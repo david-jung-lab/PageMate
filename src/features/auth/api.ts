@@ -24,6 +24,9 @@ export const authApi = {
   loginWithKakao: (authorizationCode: string, redirectUri: string) =>
     api.post<ApiWrapper<AuthResponse>>('/v1/auth/oauth/kakao', { authorizationCode, redirectUri }),
 
+  loginWithApple: (body: { identityToken: string; authorizationCode: string | null; fullName: string | null }) =>
+    api.post<ApiWrapper<AuthResponse>>('/v1/auth/oauth/apple', body),
+
   // 체험 로그인 가용 여부 + 계정 목록. 서버에서 닫으면 available=false 가 되어 버튼이 사라진다.
   getDemoAccounts: () =>
     api.get<ApiWrapper<DemoAccountsResponse>>('/v1/auth/demo/accounts').then(r => r.data.data),

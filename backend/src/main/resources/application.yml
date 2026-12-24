@@ -66,6 +66,12 @@ oauth:
     redirect-uri: ${GOOGLE_REDIRECT_URI}
     android-client-id: ${GOOGLE_ANDROID_CLIENT_ID}
     ios-client-id: ${GOOGLE_IOS_CLIENT_ID}
+  # Sign in with Apple. 키 세 개가 비어 있어도 로그인은 되지만 탈퇴 시 Apple 연결을 끊지 못한다.
+  apple:
+    client-id: ${APPLE_CLIENT_ID:app.pagemate}
+    team-id: ${APPLE_TEAM_ID:}
+    key-id: ${APPLE_KEY_ID:}
+    private-key: ${APPLE_PRIVATE_KEY:}
 
 # App Store 심사관용 체험 로그인. 공개 엔드포인트이므로 심사 기간에만 켜고,
 # 심사용 데모 로그인. 데모 키는 앱 빌드에도 포함돼 비밀이 아니므로 파일에 기본값으로 둔다.

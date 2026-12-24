@@ -1,5 +1,6 @@
 package app.pagemate.exchange;
 
+import app.pagemate.common.service.ContentFilter;
 import app.pagemate.block.BlockService;
 import app.pagemate.book.Book;
 import app.pagemate.book.BookRepository;
@@ -247,6 +248,7 @@ public class ExchangeService {
             throw new PagemateException(ErrorCode.BOOK_NOT_AVAILABLE);
         }
 
+        ContentFilter.requireClean(req.getPlace());
         exchange.schedule(req.getExchangeDate(), req.getPlace());
 
         chatRoomRepository.findByExchangeId(exchangeId).ifPresent(room -> {

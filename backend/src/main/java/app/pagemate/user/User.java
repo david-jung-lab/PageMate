@@ -74,6 +74,10 @@ public class User {
     @Column(name = "refresh_token")
     private String refreshToken;
 
+    /** Apple 가입자만. 탈퇴할 때 Apple 쪽 연결을 끊는 데 쓴다. */
+    @Column(name = "apple_refresh_token")
+    private String appleRefreshToken;
+
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name = "user_tags", joinColumns = @JoinColumn(name = "user_id"))
     @Column(name = "tag", length = 50)
@@ -105,6 +109,10 @@ public class User {
 
     public void updateRefreshToken(String refreshToken) {
         this.refreshToken = refreshToken;
+    }
+
+    public void updateAppleRefreshToken(String appleRefreshToken) {
+        this.appleRefreshToken = appleRefreshToken;
     }
 
     public void clearRefreshToken() {
@@ -156,6 +164,7 @@ public class User {
         this.lng = null;
         this.fcmToken = null;
         this.refreshToken = null;
+        this.appleRefreshToken = null;
         this.tags.clear();
         this.deletedAt = LocalDateTime.now();
     }

@@ -54,6 +54,9 @@ public enum ErrorCode {
     SELF_BLOCK("본인은 차단할 수 없습니다.", HttpStatus.BAD_REQUEST),
     BLOCKED_USER("차단된 사용자입니다.", HttpStatus.FORBIDDEN),
 
+    // Content
+    OBJECTIONABLE_CONTENT("부적절한 표현이 포함되어 있어요. 내용을 수정해 주세요.", HttpStatus.BAD_REQUEST),
+
     // Common
     VALIDATION_ERROR("요청 값 검증에 실패했습니다.", HttpStatus.BAD_REQUEST),
     NOT_FOUND("리소스를 찾을 수 없습니다.", HttpStatus.NOT_FOUND),

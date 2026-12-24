@@ -18,6 +18,7 @@
     ],
     "ios": {
       "supportsTablet": false,
+      "usesAppleSignIn": true,
       "bundleIdentifier": "app.pagemate",
       "buildNumber": "7",
       "infoPlist": {
@@ -64,6 +65,7 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
+      "expo-apple-authentication",
       [
         "expo-location",
         {

@@ -13,9 +13,12 @@ import {
 import Svg, { Path } from 'react-native-svg';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import * as Crypto from 'expo-crypto';
 import { makeRedirectUri, useAuthRequest, ResponseType } from 'expo-auth-session';
 import { authApi } from '@/features/auth/api';
-import type { DemoAccount, DemoAccountKey } from '@/features/auth/types';
+import { errorMessage } from '@/lib/api';
+import type { AuthResponse, DemoAccount, DemoAccountKey } from '@/features/auth/types';
 import { useAuthStore } from '@/store/index';
 import {
   API_BASE_URL,
@@ -95,15 +98,16 @@ const SocialButton = ({ bg, color, logo, label, onPress, loading }: SocialButton
 // ─── Screen ──────────────────────────────────────────────────────────────────
 export default function LoginScreen() {
   const setAuth = useAuthStore((s) => s.setAuth);
-  const [loading, setLoading] = React.useState<'google' | 'kakao' | DemoAccountKey | null>(null);
+  const [loading, setLoading] = React.useState<'google' | 'kakao' | 'apple' | DemoAccountKey | null>(null);
+  const [appleAvailable, setAppleAvailable] = React.useState(false);
 
   // 체험 계정은 서버가 열어둔 동안에만 노출한다.
   // 심사 통과 후 서버에서 닫으면 앱 재빌드 없이 버튼이 사라진다.
   const [demoAccounts, setDemoAccounts] = React.useState<DemoAccount[]>([]);
 
   useEffect(() => {
-    console.log('[Google OAuth] redirectUri:', googleRedirectUri);
-    console.log('[Kakao OAuth] redirectUri:', kakaoNativeRedirectUri);
+    if (Platform.OS !== 'ios') return;
+    AppleAuthentication.isAvailableAsync().then(setAppleAvailable).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -139,9 +143,7 @@ export default function LoginScreen() {
   }, [googleResponse]);
 
   // ── Kakao OAuth ──────────────────────────────────────────────────────────
-  // native: 백엔드 callback 경유 (카카오가 custom scheme URI 등록 불가)
-  // web: 기존 expo-auth-session 방식
-  const kakaoNativeRedirectUri = `${API_BASE_URL}/v1/auth/oauth/kakao/callback`;
+  // native 는 loginViaServer, web 은 expo-auth-session 방식
   const kakaoWebRedirectUri = makeRedirectUri({ scheme: 'pagemate', path: 'oauth' });
 
   const [, kakaoResponse, kakaoPromptAsync] = useAuthRequest(
@@ -158,7 +160,6 @@ export default function LoginScreen() {
 
   useEffect(() => {
     if (!kakaoResponse) return;
-    console.log('[Kakao OAuth] response:', JSON.stringify(kakaoResponse));
     if (kakaoResponse.type === 'success') {
       const code = kakaoResponse.params.code;
       handleOAuthCallback('kakao', code, kakaoWebRedirectUri);
@@ -179,20 +180,74 @@ export default function LoginScreen() {
           ? await authApi.loginWithGoogle(code, redirectUri)
           : await authApi.loginWithKakao(code, redirectUri);
 
-      console.log('[OAuth] res.data:', JSON.stringify(res.data));
-      const { accessToken, refreshToken, user } = res.data.data;
-      console.log('[OAuth] 로그인 성공:', user.nickname, 'isNewUser:', user.isNewUser);
-      await setAuth(accessToken, refreshToken, user);
+      await finishLogin(res.data.data);
+    } catch (e) {
+      Alert.alert('로그인 실패', errorMessage(e, '잠시 후 다시 시도해주세요.'));
+    } finally {
+      setLoading(null);
+    }
+  };
 
-      if (user.isNewUser) {
-        router.replace('/(auth)/signup');
-      } else {
-        router.replace('/(tabs)');
-      }
+  const finishLogin = async ({ accessToken, refreshToken, user }: AuthResponse) => {
+    await setAuth(accessToken, refreshToken, user);
+    router.replace(user.isNewUser ? '/(auth)/signup' : '/(tabs)');
+  };
+
+  // ── Sign in with Apple (iOS) ─────────────────────────────────────────────
+  const handleApple = async () => {
+    if (loading) return;
+    setLoading('apple');
+    try {
+      const credential = await AppleAuthentication.signInAsync({
+        requestedScopes: [
+          AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+          AppleAuthentication.AppleAuthenticationScope.EMAIL,
+        ],
+      });
+      if (!credential.identityToken) throw new Error('Apple 로그인 정보를 받지 못했어요.');
+      const name = credential.fullName;
+      const res = await authApi.loginWithApple({
+        identityToken: credential.identityToken,
+        authorizationCode: credential.authorizationCode,
+        fullName: `${name?.familyName ?? ''}${name?.givenName ?? ''}` || null,
+      });
+      await finishLogin(res.data.data);
     } catch (e: any) {
-      console.error('[OAuth] 로그인 실패:', e?.response?.status, JSON.stringify(e?.response?.data), e?.message);
-      const msg = e?.response?.data?.error?.message ?? e?.message ?? '알 수 없는 오류';
-      Alert.alert('로그인 실패', msg);
+      if (e?.code !== 'ERR_REQUEST_CANCELED') {
+        Alert.alert('로그인 실패', errorMessage(e, '잠시 후 다시 시도해주세요.'));
+      }
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  // ── 카카오·구글 (네이티브) ───────────────────────────────────────────────
+  // 두 곳 모두 pagemate:// 주소를 등록할 수 없어 서버 callback 을 거쳐 앱으로 돌아온다.
+  const loginViaServer = async (provider: 'google' | 'kakao') => {
+    const redirectUri = `${API_BASE_URL}/v1/auth/oauth/${provider}/callback`;
+    const state = Crypto.randomUUID();
+    const params = new URLSearchParams({
+      client_id: provider === 'google' ? GOOGLE_WEB_CLIENT_ID : KAKAO_REST_API_KEY,
+      redirect_uri: redirectUri,
+      response_type: 'code',
+      state,
+      ...(provider === 'google' ? { scope: 'openid profile email' } : {}),
+    });
+    const endpoint = provider === 'google'
+      ? 'https://accounts.google.com/o/oauth2/v2/auth'
+      : 'https://kauth.kakao.com/oauth/authorize';
+    try {
+      const result = await WebBrowser.openAuthSessionAsync(`${endpoint}?${params}`, 'pagemate://');
+      if (result.type !== 'success') return;
+      const read = (key: string) => {
+        const match = result.url.match(new RegExp(`[?&]${key}=([^&#]+)`));
+        return match ? decodeURIComponent(match[1]) : null;
+      };
+      const code = read('code');
+      // 우리가 시작한 로그인의 응답인지 확인한다
+      if (code && read('state') === state) await handleOAuthCallback(provider, code, redirectUri);
+    } catch {
+      Alert.alert('로그인 실패', '로그인 화면을 열지 못했어요. 잠시 후 다시 시도해주세요.');
     } finally {
       setLoading(null);
     }
@@ -217,37 +272,14 @@ export default function LoginScreen() {
 
   const handleGoogle = async () => {
     setLoading('google');
+    if (Platform.OS !== 'web') return loginViaServer('google');
     await googlePromptAsync();
   };
 
   const handleKakao = async () => {
     setLoading('kakao');
 
-    if (Platform.OS !== 'web') {
-      try {
-        const authUrl =
-          `https://kauth.kakao.com/oauth/authorize` +
-          `?client_id=${KAKAO_REST_API_KEY}` +
-          `&redirect_uri=${encodeURIComponent(kakaoNativeRedirectUri)}` +
-          `&response_type=code`;
-        const result = await WebBrowser.openAuthSessionAsync(authUrl, 'pagemate://');
-        if (result.type === 'success') {
-          const match = result.url.match(/[?&]code=([^&]+)/);
-          const code = match ? decodeURIComponent(match[1]) : null;
-          if (code) {
-            await handleOAuthCallback('kakao', code, kakaoNativeRedirectUri);
-          } else {
-            setLoading(null);
-          }
-        } else {
-          setLoading(null);
-        }
-      } catch {
-        setLoading(null);
-      }
-      return;
-    }
-
+    if (Platform.OS !== 'web') return loginViaServer('kakao');
     await kakaoPromptAsync();
   };
 
@@ -266,6 +298,15 @@ export default function LoginScreen() {
 
       {/* Buttons */}
       <View style={styles.btnGroup}>
+        {appleAvailable && (
+          <AppleAuthentication.AppleAuthenticationButton
+            buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+            buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
+            cornerRadius={14}
+            style={styles.appleBtn}
+            onPress={handleApple}
+          />
+        )}
         <SocialButton
           bg={WHITE}
           color={INK}
@@ -411,6 +452,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
   },
+  appleBtn: { height: 54 },
   socialBtnPressed: {
     transform: [{ scale: 0.99 }],
   },

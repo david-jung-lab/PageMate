@@ -1,5 +1,6 @@
 package app.pagemate.review;
 
+import app.pagemate.common.service.ContentFilter;
 import app.pagemate.common.exception.ErrorCode;
 import app.pagemate.common.exception.PagemateException;
 import app.pagemate.exchange.Exchange;
@@ -26,6 +27,7 @@ public class ReviewService {
     // WF12: 사용자 평가 - SECOND_EXCHANGED 상태에서 리뷰 가능, 양측 완료 시 COMPLETED
     @Transactional
     public ReviewResponse createReview(Long reviewerId, Long exchangeId, ReviewCreateRequest req) {
+        ContentFilter.requireClean(req.getComment());
         // 두 후기가 동시에 오면 서로를 못 봐 COMPLETED 로 넘어가지 못하므로 잠그고 읽는다
         Exchange exchange = exchangeRepository.findByIdForUpdate(exchangeId)
                 .orElseThrow(() -> new PagemateException(ErrorCode.EXCHANGE_NOT_FOUND));

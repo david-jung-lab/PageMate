@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { errorMessage } from '@/lib/api';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView,
   StyleSheet, SafeAreaView, StatusBar, ActivityIndicator, Alert,
@@ -66,11 +67,12 @@ export default function ScheduleScreen() {
         ]);
       }
     },
-    onError: () => {
+    onError: (e) => {
+      const msg = errorMessage(e, '일정 확정에 실패했어요. 다시 시도해주세요.');
       if (Platform.OS === 'web') {
-        window.alert('일정 확정에 실패했어요. 다시 시도해주세요.');
+        window.alert(msg);
       } else {
-        Alert.alert('오류', '일정 확정에 실패했어요. 다시 시도해주세요.');
+        Alert.alert('오류', msg);
       }
     },
   });

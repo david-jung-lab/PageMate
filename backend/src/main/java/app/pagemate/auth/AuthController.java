@@ -1,5 +1,7 @@
 package app.pagemate.auth;
 
+import app.pagemate.auth.dto.AppleNotificationRequest;
+import app.pagemate.auth.dto.AppleLoginRequest;
 import app.pagemate.auth.dto.AuthResponse;
 import app.pagemate.auth.dto.DemoAccountsResponse;
 import app.pagemate.auth.dto.OAuthRequest;
@@ -22,13 +24,21 @@ public class AuthController {
 
     private final AuthService authService;
 
-    @GetMapping("/oauth/kakao/callback")
-    public void kakaoCallback(
-            @RequestParam String code,
+    /**
+     * 카카오·구글은 앱 주소(pagemate://)를 리디렉션 주소로 받지 않아 서버가 받아서 앱으로 넘긴다.
+     * 사용자가 취소하면 code 없이 돌아오므로 그대로 앱에 알린다.
+     */
+    @GetMapping("/oauth/{provider:kakao|google}/callback")
+    public void oauthCallback(
+            @PathVariable String provider,
+            @RequestParam(required = false) String code,
+            @RequestParam(required = false) String state,
             HttpServletResponse response
     ) throws IOException {
-        String encoded = URLEncoder.encode(code, StandardCharsets.UTF_8);
-        response.sendRedirect("pagemate://oauth?code=" + encoded + "&provider=kakao");
+        StringBuilder target = new StringBuilder("pagemate://oauth?provider=").append(provider);
+        if (code != null) target.append("&code=").append(URLEncoder.encode(code, StandardCharsets.UTF_8));
+        if (state != null) target.append("&state=").append(URLEncoder.encode(state, StandardCharsets.UTF_8));
+        response.sendRedirect(target.toString());
     }
 
     @PostMapping("/oauth/kakao")
@@ -39,6 +49,18 @@ public class AuthController {
     @PostMapping("/oauth/google")
     public ApiResponse<AuthResponse> googleLogin(@Valid @RequestBody OAuthRequest request) {
         return ApiResponse.ok(authService.loginWithGoogle(request.getAuthorizationCode(), request.getRedirectUri()));
+    }
+
+    @PostMapping("/oauth/apple")
+    public ApiResponse<AuthResponse> appleLogin(@Valid @RequestBody AppleLoginRequest request) {
+        return ApiResponse.ok(authService.loginWithApple(request));
+    }
+
+    /** Apple Developer 에 등록하는 서버 알림 주소 (Sign in with Apple server-to-server notification) */
+    @PostMapping("/oauth/apple/notifications")
+    public ApiResponse<Void> appleNotification(@Valid @RequestBody AppleNotificationRequest request) {
+        authService.handleAppleNotification(request.payload());
+        return ApiResponse.ok();
     }
 
     /** 체험 로그인 가용 여부 + 선택 가능한 계정 목록 (앱이 버튼 노출을 결정하는 데 사용) */

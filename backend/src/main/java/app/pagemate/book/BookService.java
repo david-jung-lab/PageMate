@@ -1,5 +1,6 @@
 package app.pagemate.book;
 
+import app.pagemate.common.service.ContentFilter;
 import app.pagemate.block.BlockService;
 import app.pagemate.book.dto.*;
 import app.pagemate.common.exception.ErrorCode;
@@ -29,6 +30,7 @@ public class BookService {
 
     @Transactional
     public BookDetailResponse createBook(Long userId, BookCreateRequest req) {
+        ContentFilter.requireClean(req.getDescription());
         User owner = userRepository.findById(userId)
                 .orElseThrow(() -> new PagemateException(ErrorCode.USER_NOT_FOUND));
 
@@ -72,6 +74,7 @@ public class BookService {
 
     @Transactional
     public BookDetailResponse updateBook(Long userId, Long bookId, BookUpdateRequest req) {
+        ContentFilter.requireClean(req.description());
         Book book = bookRepository.findById(bookId)
                 .orElseThrow(() -> new PagemateException(ErrorCode.BOOK_NOT_FOUND));
 
