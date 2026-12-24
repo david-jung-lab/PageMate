@@ -8,6 +8,7 @@ import { colors, radius, spacing } from '../../src/theme/tokens';
 import PMIcon from '../../src/components/ui/PMIcon';
 import PMAvatar from '../../src/components/ui/PMAvatar';
 import { safetyApi } from '../../src/features/safety/api';
+import { queryClient } from '../../src/lib/queryClient';
 import { BlockedUser } from '../../src/features/safety/types';
 
 type AvatarColor = 'blue' | 'orange' | 'sage' | 'plum' | 'sand' | 'ink';
@@ -40,6 +41,7 @@ export default function BlockedUsersScreen() {
           onPress: async () => {
             try {
               await safetyApi.unblockUser(user.id);
+              queryClient.invalidateQueries();
               setUsers(prev => prev.filter(u => u.id !== user.id));
             } catch {
               Alert.alert('실패', '잠시 후 다시 시도해주세요.');

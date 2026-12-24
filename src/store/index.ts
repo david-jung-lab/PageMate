@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { queryClient } from '@/lib/queryClient';
 import { storage } from '@/lib/storage';
 import type { AuthUser } from '@/features/auth/types';
 
@@ -25,6 +26,8 @@ export const useAuthStore = create<AuthState>((set) => ({
       storage.setRefreshToken(refreshToken),
       storage.setUser(user),
     ]);
+    // 앞서 쓰던 계정의 목록이 새 계정에 보이지 않게 비운다
+    queryClient.clear();
     set({ accessToken, isAuthenticated: true, user });
   },
 
@@ -35,6 +38,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   clearAuth: async () => {
     await storage.clearTokens();
+    queryClient.clear();
     set({ accessToken: null, isAuthenticated: false, user: null });
   },
 
