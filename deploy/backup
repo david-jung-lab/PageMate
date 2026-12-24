@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# DB 를 backups/ 에 압축 저장하고 최근 14개만 남긴다.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+umask 077
+mkdir -p backups
+file="backups/pagemate-$(date +%Y%m%d-%H%M%S).sql.gz"
+docker compose --env-file .env.deploy -f deploy/compose.yml exec -T mysql \
+  sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysqldump -uroot --single-transaction --no-tablespaces pagemate' | gzip > "$file.tmp"
+mv "$file.tmp" "$file"
+ls -1t backups/pagemate-*.sql.gz | tail -n +15 | while read -r old; do rm -- "$old"; done
+echo "▸ $file"

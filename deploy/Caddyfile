@@ -1,0 +1,5 @@
+# 도메인이 이 서버를 가리키면 HTTPS 인증서를 자동으로 발급하고 갱신한다.
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy server:8080
+}

@@ -31,3 +31,5 @@ expo-env.d.ts
 demo-video/node_modules/
 demo-video/out/
 demo-video/public/recordings/
+.env.deploy
+backups/
