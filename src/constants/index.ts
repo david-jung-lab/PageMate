@@ -14,6 +14,10 @@ export const KAKAO_REST_API_KEY = process.env.EXPO_PUBLIC_KAKAO_REST_API_KEY ?? 
 // App Store 심사관용 체험 로그인 키. 비어 있으면 체험 로그인 버튼을 노출하지 않는다.
 export const DEMO_LOGIN_KEY = process.env.EXPO_PUBLIC_DEMO_LOGIN_KEY ?? '';
 
+// 개인정보처리방침·고객 문의에 표시하는 운영자 정보
+export const OPERATOR_NAME = process.env.EXPO_PUBLIC_OPERATOR_NAME ?? '';
+export const OPERATOR_EMAIL = process.env.EXPO_PUBLIC_OPERATOR_EMAIL ?? '';
+
 export const GENRES = [
   { id: 'novel',      label: '소설' },
   { id: 'essay',      label: '에세이' },

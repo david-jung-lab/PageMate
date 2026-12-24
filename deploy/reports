@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# 처리하지 않은 신고를 보여준다.  deploy/reports        목록
+#                                 deploy/reports done 3  3번을 처리 완료로 표시
+set -euo pipefail
+cd "$(dirname "$0")/.."
+sql() { docker compose --env-file .env.deploy -f deploy/compose.yml exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot --default-character-set=utf8mb4 -t pagemate' <<<"$1"; }
+case "${1:-}" in
+  "") sql "SELECT r.id, r.created_at, r.target_type, r.target_id, r.reason, r.detail,
+        CASE r.target_type WHEN 'MESSAGE' THEN (SELECT content FROM messages WHERE id = r.target_id)
+          WHEN 'REVIEW' THEN (SELECT comment FROM reviews WHERE id = r.target_id)
+          WHEN 'BOOK' THEN (SELECT CONCAT(title, ' / ', COALESCE(description, '')) FROM books WHERE id = r.target_id)
+          ELSE (SELECT nickname FROM users WHERE id = r.target_id) END AS content
+      FROM reports r WHERE r.status = 'PENDING' ORDER BY r.created_at" ;;
+  done) [[ ${2:-} =~ ^[0-9]+$ ]] || { echo "번호를 적어 주세요" >&2; exit 1; }
+    sql "UPDATE reports SET status = 'RESOLVED' WHERE id = $2" ;;
+  *) echo "사용법: deploy/reports [done 번호]" >&2; exit 1 ;;
+esac

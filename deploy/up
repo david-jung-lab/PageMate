@@ -10,10 +10,14 @@ if [ ! -f .env.deploy ]; then
     -e "s/^DB_ROOT_PASSWORD=$/DB_ROOT_PASSWORD=$(secret)/" \
     -e "s/^JWT_SECRET=$/JWT_SECRET=$(secret)/" \
     -e "s/^DEMO_LOGIN_KEY=$/DEMO_LOGIN_KEY=$(secret)/" .env.deploy.example > .env.deploy)
-  echo "▸ .env.deploy 를 만들었습니다. DOMAIN 과 소셜 로그인 값을 채운 뒤 다시 실행하세요."
+  echo "▸ .env.deploy 를 만들었습니다. DOMAIN, OPERATOR_*, 소셜 로그인 값을 채운 뒤 다시 실행하세요."
   exit 0
 fi
-grep -qE '^DOMAIN=.+' .env.deploy || { echo "✗ .env.deploy 의 DOMAIN 이 비어 있습니다." >&2; exit 1; }
+for name in DOMAIN OPERATOR_NAME OPERATOR_EMAIL; do
+  grep -qE "^$name=.+" .env.deploy || { echo "✗ .env.deploy 의 $name 이 비어 있습니다." >&2; exit 1; }
+done
 
 docker compose --env-file .env.deploy -f deploy/compose.yml up -d --build --wait
 echo "▸ 실행 중: https://$(sed -n 's/^DOMAIN=//p' .env.deploy)"
+echo "▸ 앱을 빌드할 컴퓨터의 .env.release 에 아래를 붙여넣으세요. (앱에 포함되는 공개 값)"
+grep -E '^(DOMAIN|DEMO_LOGIN_KEY|OPERATOR_NAME|OPERATOR_EMAIL)=' .env.deploy

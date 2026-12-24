@@ -33,3 +33,7 @@ demo-video/out/
 demo-video/public/recordings/
 .env.deploy
 backups/
+
+# iOS 출시 설정 (심사팀 연락처 포함)
+.env.release
+.env.production

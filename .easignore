@@ -19,3 +19,9 @@ demo-video/
 # 서버 배포 비밀번호와 DB 백업
 .env.deploy
 backups/
+
+# iOS 출시 설정 (심사팀 연락처 포함)
+.env.release
+# src/store 가 빠지지 않게 맨 위 폴더만 지정한다
+/store/
+/deploy/

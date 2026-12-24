@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import {
   View, Text, Image, ScrollView, TouchableOpacity, Modal, TextInput,
-  StyleSheet, SafeAreaView, StatusBar, ActivityIndicator, Alert, Platform,
+  StyleSheet, SafeAreaView, StatusBar, ActivityIndicator, Alert, Linking, Platform,
   KeyboardAvoidingView, Switch,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -19,7 +19,7 @@ import { Exchange } from '../features/exchange/types';
 import { authApi } from '../features/auth/api';
 import { useAuthStore } from '../store';
 import { locationApi, LocationResult } from '../features/locations/api';
-import { GENRE_LABELS } from '../constants';
+import { GENRE_LABELS, OPERATOR_EMAIL } from '../constants';
 
 type AvatarColor = 'blue' | 'orange' | 'sage' | 'plum' | 'sand' | 'ink';
 type BadgeVariant = 'success' | 'primary' | 'default';
@@ -480,6 +480,16 @@ const ProfileScreen: React.FC = () => {
                 title="차단한 사용자"
                 onPress={() => router.push('/settings/blocked')}
               />
+              <SettingsRow title="이용약관" onPress={() => router.push('/legal/terms')} />
+              <SettingsRow title="개인정보처리방침" onPress={() => router.push('/legal/privacy')} />
+              {!!OPERATOR_EMAIL && (
+                <SettingsRow
+                  title="문의하기"
+                  subtitle={OPERATOR_EMAIL}
+                  onPress={() => Linking.openURL(`mailto:${OPERATOR_EMAIL}`).catch(() =>
+                    Alert.alert('문의하기', `${OPERATOR_EMAIL} 로 메일을 보내주세요.`))}
+                />
+              )}
               <SettingsRow
                 danger
                 hideArrow

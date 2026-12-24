@@ -1,0 +1,37 @@
+PageMate is a neighborhood book-LENDING app for readers in Korea. A user lists a book, a neighbor requests it, they agree on a time and place in chat, hand the book over in person, and return it by the due date. It is free: no purchases, subscriptions, ads, or tracking.
+
+SIGN IN (no username or password needed)
+On the login screen, below the social login buttons, there are two demo buttons:
+1) "민준으로 시작 · 빌리는 사람" = Minjun, the borrower
+2) "서연으로 시작 · 빌려주는 사람" = Seoyeon, the lender
+Every step of a loan needs the other person, so we provide both sides. Log out (My tab > 로그아웃) and use the other button to continue the same loan. If you delete a demo account, tapping its button again creates a fresh one.
+
+WHERE TO FIND FEATURES
+- Home (홈) / Search (탐색): neighbors' books. Tap a book for details, then "교환 요청하기" (request).
+- Exchange (교환): loans at each stage: request, accepted, pledge, schedule, handed over, returned, reviewed.
+- Messages (메시지): messages and photos for each loan.
+- My (마이): profile, my books, neighborhood, notifications, blocked users, terms, privacy policy, contact.
+
+USER-GENERATED CONTENT (Guideline 1.2)
+- Filter: abusive words are masked in chat and rejected in profiles, book descriptions, reviews, and meeting places.
+- Report: "···" on a profile, book, or chat room > 신고하기. Long-press a chat message to report it. Reports are reviewed within 24 hours.
+- Block: "···" > 차단하기. Both users stop seeing each other's profile, books, and chats. Manage in My > 차단한 사용자.
+- Contact: My > 문의하기, and the support page.
+
+ACCOUNT DELETION (5.1.1(v))
+My > 회원 탈퇴 (delete account) > confirm twice. It takes effect immediately in the app. Sign in with Apple authorization is revoked on deletion.
+
+PERMISSIONS (each is optional and asked only when used)
+- Location: My > 프로필 편집 > use current location. Converted to a neighborhood name; coordinates are not stored.
+- Photos: sending a chat photo, or choosing a cover for a reading card.
+- Camera: taking a cover photo for a reading card.
+- Notifications: loan and chat updates.
+
+EXTERNAL SERVICES
+Sign in with Apple, Google and Kakao login; Kakao Book Search (title, author, publisher, cover thumbnail); Kakao Local (coordinates to neighborhood name); Cloudinary (images); Expo Push (notifications). No AI services, payment processors, or analytics SDKs.
+
+REGION AND CONTENT
+The interface is Korean and neighborhood search uses Korean addresses. Features are the same in all regions. The app does not operate in a regulated industry and does not distribute the contents of any book; it only helps people lend physical books they own.
+
+TESTED DEVICES
+{{devices}}

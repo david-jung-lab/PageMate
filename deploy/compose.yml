@@ -60,11 +60,14 @@ services:
       - server
     environment:
       DOMAIN: ${DOMAIN:?}
+      OPERATOR_NAME: ${OPERATOR_NAME:?}
+      OPERATOR_EMAIL: ${OPERATOR_EMAIL:?}
     ports:
       - "80:80"
       - "443:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/srv:ro
       - caddy-data:/data
 
 volumes:

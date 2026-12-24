@@ -28,11 +28,11 @@ iPhone 앱은 HTTPS 주소가 필요하다. 가진 도메인이 없으면 DuckDN
 deploy/up
 ```
 
-`.env.deploy`에서 `DOMAIN`과 소셜 로그인 값을 채우고 한 번 더 실행하면 빌드하고 띄운다. 코드를 새로 받은 뒤에도 같은 명령을 쓴다.
+`.env.deploy`에서 `DOMAIN`, 방침 페이지에 공개할 `OPERATOR_NAME`·`OPERATOR_EMAIL`, 소셜 로그인 값을 채우고 한 번 더 실행하면 빌드하고 띄운다. 코드를 새로 받은 뒤에도 같은 명령을 쓴다.
 
-카카오와 구글 콘솔에 등록한 리디렉션 주소도 새 도메인으로 바꿔야 한다.
+카카오와 구글 콘솔에 등록한 리디렉션 주소도 새 도메인으로 바꿔야 한다. 앱은 두 곳 모두 서버 주소를 쓴다: `https://<도메인>/v1/auth/oauth/kakao/callback`, `https://<도메인>/v1/auth/oauth/google/callback`
 
-앱은 `EXPO_PUBLIC_API_URL=https://<도메인>`으로 **다시 빌드**해야 새 서버에 붙는다.
+앱도 새 주소로 **다시 빌드**해야 한다. 빌드와 등록은 [APP_STORE.md](APP_STORE.md)를 따른다.
 
 ## 4. App Store 심사 기간
 

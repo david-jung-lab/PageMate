@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# iOS 출시 준비. 자세한 순서는 docs/APP_STORE.md
+#   scripts/release-ios check      설정과 서버를 점검한다 (아무것도 올리지 않는다)
+#   scripts/release-ios build      점검 → 빌드 → App Store Connect 에 업로드
+#   scripts/release-ios metadata   앱 설명·스크린샷·심사 메모를 App Store Connect 에 채운다
+# 어느 단계도 "심사에 제출"은 하지 않는다. 그 버튼은 App Store Connect 에서 직접 누른다.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+[ -f .env.release ] || { (umask 077; cp .env.release.example .env.release); echo "▸ .env.release 를 만들었습니다. 값을 채운 뒤 다시 실행하세요."; exit 1; }
+# 값에 공백이나 괄호가 있어도 되도록 셸로 실행하지 않고 한 줄씩 읽는다
+while IFS= read -r line || [ -n "$line" ]; do
+  line=${line%$'\r'}
+  [[ $line =~ ^([A-Z_]+)=(.*)$ ]] && export "${BASH_REMATCH[1]}=${BASH_REMATCH[2]}"
+done < .env.release
+
+fail=0
+ok()  { echo "  ✓ $1"; }
+bad() { echo "  ✗ $1"; fail=1; }
+
+check() {
+  echo "▸ 설정"
+  local name
+  for name in DOMAIN DEMO_LOGIN_KEY OPERATOR_NAME OPERATOR_EMAIL GOOGLE_WEB_CLIENT_ID KAKAO_REST_API_KEY "$@"; do
+    [ -n "${!name:-}" ] && ok "$name" || bad "$name 이 비어 있습니다 (.env.release)"
+  done
+  [ "$fail" = 0 ] || return 1
+
+  echo "▸ 서버 https://$DOMAIN"
+  local base="https://$DOMAIN" path
+  for path in /privacy /support "/books?page=0&size=1"; do
+    curl -fsS -m 20 -o /dev/null "$base$path" 2>/dev/null && ok "$path" || bad "$path 가 열리지 않습니다"
+  done
+  curl -fsS -m 20 "$base/v1/auth/demo/accounts" 2>/dev/null | grep -q '"available":true' \
+    && ok "체험 로그인 열림" || bad "체험 로그인이 닫혀 있습니다 (서버의 DEMO_LOGIN_ENABLED=true)"
+  for path in BORROWER LENDER; do
+    curl -fsS -m 20 -o /dev/null -X POST -H "X-Demo-Key: $DEMO_LOGIN_KEY" "$base/v1/auth/demo?account=$path" 2>/dev/null \
+      && ok "체험 계정 $path 로그인" || bad "체험 계정 $path 로그인 실패 (DEMO_LOGIN_KEY 가 서버와 같은지 확인)"
+  done
+  [ "$fail" = 0 ]
+}
+
+case "${1:-}" in
+  check) check ;;
+  build)
+    check
+    # 릴리스 번들은 .env.production 을 .env 보다 먼저 읽는다. 모두 앱에 포함되는 공개 값이다.
+    cat > .env.production <<ENV
+EXPO_PUBLIC_API_URL=https://$DOMAIN
+EXPO_PUBLIC_DEMO_LOGIN_KEY=$DEMO_LOGIN_KEY
+EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=$GOOGLE_WEB_CLIENT_ID
+EXPO_PUBLIC_KAKAO_REST_API_KEY=$KAKAO_REST_API_KEY
+EXPO_PUBLIC_OPERATOR_NAME="$OPERATOR_NAME"
+EXPO_PUBLIC_OPERATOR_EMAIL=$OPERATOR_EMAIL
+ENV
+    npx --yes eas-cli@latest build --platform ios --profile production --auto-submit
+    ;;
+  metadata)
+    check REVIEW_FIRST_NAME REVIEW_LAST_NAME REVIEW_PHONE TESTED_DEVICES
+    npx --yes eas-cli@latest metadata:push
+    ;;
+  *) sed -n '2,6p' "$0"; exit 1 ;;
+esac
